@@ -1,3 +1,15 @@
+doors-os (0.5~rc1) trixie; urgency=medium
+
+  * doors-gnome-settings: grade de aplicativos do GNOME sempre em ordem
+    alfabética (extensão ordem-alfabetica@doors-os, ligada por padrão).
+    Aplicativos e pastas juntos, sem espaços vazios; reordena sozinha quando
+    um app é instalado ou removido e desfaz ícone arrastado para fora de
+    ordem. O conteúdo das pastas também fica em ordem (Entrar no domínio e
+    Pasta do scanner continuam no começo de Sistema). Uma fileira a mais de
+    ícones por tela (32 em vez de 24 numa tela larga), para usar menos telas.
+
+ -- Doors OS Project <noreply@doors-os.invalid>  Mon, 30 Nov 2026 15:40:00 -0300
+
 doors-os (0.4) trixie; urgency=medium
 
   * Doors OS 0.4: versão final. Mesmo conteúdo da 0.4~rc3, testada nos 4
