@@ -20,6 +20,8 @@ esac
 # shellcheck disable=SC2086
 apt-get -y --no-download purge $REMOVER  # offline: nunca baixar nada
 apt-get -y autoremove --purge
+# GNOME: tira da grade os apps que o Doors não quer de fábrica (Contatos, Mapas, Konsole...)
+[ "$1" = gnome ] && /usr/lib/doors/enxugar-gnome
 echo "$BIN" > /etc/X11/default-display-manager
 ln -sf /usr/lib/systemd/system/$DM.service /etc/systemd/system/display-manager.service
 # sessão padrão do LightDM = o ambiente escolhido

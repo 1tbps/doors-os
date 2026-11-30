@@ -1,0 +1,77 @@
+#!/bin/sh
+# Doors OS — roda no sistema INSTALADO com GNOME (chamado por escolher-ambiente gnome).
+# Tira os aplicativos que o GNOME e as sobras dos outros ambientes deixam na grade
+# e que o Doors não quer de fábrica (pedido do usuário, 2026-11-30).
+# Também pode ser rodado à mão, como root, num GNOME já instalado.
+set -euf
+export DEBIAN_FRONTEND=noninteractive
+
+# aplicativos a tirar (nome na grade -> pacote)
+TIRAR="
+gnome-contacts          Contatos
+gnome-weather           Meteorologia
+gnome-clocks            Relógios
+gnome-maps              Mapas
+gnome-music             Música
+simple-scan             Digitalizador de documentos
+totem                   Vídeos
+totem-plugins           Vídeos (complementos)
+snapshot                Câmera
+cheese                  Câmera (antiga)
+gnome-characters        Caracteres
+gnome-tour              Tour
+systemsettings          Configurações do sistema KDE (chave inglesa e chave de fenda)
+yelp                    Ajuda
+gnome-user-docs         Ajuda (manuais)
+evolution               Evolution
+evolution-plugins       Evolution (complementos)
+evolution-plugin-bogofilter  Evolution
+evolution-plugin-pstimport   Evolution
+synaptic                Gerenciador de pacotes Synaptic
+gnome-sound-recorder    Gravador de som
+konqueror               Konqueror
+konsole                 Konsole
+kwalletmanager          KWalletManager
+gimp                    Programa de manipulação de imagens (GIMP)
+xfce4-terminal          Xfce Terminal
+zutty                   Zutty
+malcontent-gui          Controle parental
+"
+
+# o que NÃO pode sair junto (se tirar um pacote levaria um destes, ele fica)
+MANTER="gnome-shell gnome-session gdm3 gnome-control-center nautilus gnome-calculator
+gnome-calendar gnome-text-editor gnome-terminal gnome-console gnome-system-monitor
+gnome-disk-utility baobab gnome-tweaks gnome-online-accounts system-config-printer
+network-manager-gnome im-config dolphin imagemagick shotwell flameshot timeshift
+calamares chromium evolution-data-server sane-airscan samba winbind"
+
+instalado() { dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }
+
+PACOTES=$(printf '%s\n' "$TIRAR" | awk 'NF{print $1}')
+LISTA=""
+for p in $PACOTES; do instalado "$p" && LISTA="$LISTA $p"; done
+[ -n "$LISTA" ] || { echo "Doors OS: nenhum aplicativo extra do GNOME para tirar"; exit 0; }
+
+# Tirar um app do GNOME derruba os metapacotes "gnome"/"gnome-core" (dependem dele) e o
+# autoremove levaria o resto do GNOME junto. Por isso todo pacote que fica vira "manual":
+# só sai o que está na lista (e o que depender só dele).
+# shellcheck disable=SC2046
+apt-mark manual $(dpkg-query -W -f='${db:Status-Status} ${Package}\n' | awk '$1=="installed"{print $2}') >/dev/null
+
+# um por um, simulando antes: se levaria algo do MANTER (ou um doors-*), não tira
+REMOVER=""
+for p in $LISTA; do
+  SIM=$(apt-get -s --no-download purge $REMOVER "$p" 2>/dev/null | awk '$1=="Purg"{print $2}') || { echo "Doors OS: $p fica (apt recusou)"; continue; }
+  LEVA=""
+  for q in $SIM; do
+    case " $(echo $MANTER) " in *" $q "*) LEVA="$LEVA $q" ;; esac
+    case "$q" in doors-*) LEVA="$LEVA $q" ;; esac
+  done
+  if [ -n "$LEVA" ]; then echo "Doors OS: $p fica (levaria:$LEVA)"; else REMOVER="$REMOVER $p"; fi
+done
+
+if [ -n "$REMOVER" ]; then
+  # shellcheck disable=SC2086
+  apt-get -y --no-download purge $REMOVER
+  echo "Doors OS: aplicativos tirados do GNOME:$REMOVER"
+fi
