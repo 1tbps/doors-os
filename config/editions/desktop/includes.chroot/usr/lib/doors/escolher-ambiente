@@ -22,6 +22,8 @@ apt-get -y --no-download purge $REMOVER  # offline: nunca baixar nada
 apt-get -y autoremove --purge
 # GNOME: tira da grade os apps que o Doors não quer de fábrica (Contatos, Mapas, Konsole...)
 [ "$1" = gnome ] && /usr/lib/doors/enxugar-gnome
+# XFCE: tira do menu os apps que o Doors não quer de fábrica (Ark, Brasero, Evolution, Konsole...)
+[ "$1" = xfce ] && /usr/lib/doors/enxugar-xfce
 echo "$BIN" > /etc/X11/default-display-manager
 ln -sf /usr/lib/systemd/system/$DM.service /etc/systemd/system/display-manager.service
 # sessão padrão do LightDM = o ambiente escolhido

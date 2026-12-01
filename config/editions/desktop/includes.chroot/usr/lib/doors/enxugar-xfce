@@ -1,0 +1,95 @@
+#!/bin/sh
+# Doors OS — roda no sistema INSTALADO com XFCE (chamado por escolher-ambiente xfce).
+# Tira do menu os aplicativos que o XFCE e as sobras dos outros ambientes deixam
+# e que o Doors não quer de fábrica (pedido do usuário, 2026-12-01).
+# Também pode ser rodado à mão, como root, num XFCE já instalado.
+set -euf
+export DEBIAN_FRONTEND=noninteractive
+
+# aplicativos a tirar (pacote -> nome no menu)
+TIRAR="
+ark                     Ark
+brasero                 Brasero
+systemsettings          Configurações do sistema KDE
+pavucontrol             Controle de volume (o volume continua no ícone do painel)
+malcontent-gui          Controle parental
+xfce4-dict              Dicionário
+gnome-dictionary        Dicionário (GNOME)
+simple-scan             Digitalizador de documentos
+zutty                   Zutty
+evolution               Evolution
+evolution-plugins       Evolution (complementos)
+evolution-plugin-bogofilter  Evolution
+evolution-plugin-pstimport   Evolution
+exfalso                 Ex Falso
+quodlibet               Quod Libet
+gnome-sound-recorder    Gravador de som
+konqueror               Konqueror
+konsole                 Konsole
+kwalletmanager          KWalletManager
+gimp                    GIMP
+totem                   Vídeos
+totem-plugins           Vídeos (complementos)
+"
+
+# o que NÃO pode sair junto (se tirar um pacote levaria um destes, ele fica)
+MANTER="xfce4 xfce4-session xfwm4 xfdesktop4 xfce4-panel xfce4-settings xfconf thunar
+xfce4-terminal xfce4-pulseaudio-plugin xfce4-whiskermenu-plugin xfce4-notifyd
+xfce4-power-manager xfce4-screenshooter mousepad ristretto parole lightdm
+lightdm-gtk-greeter network-manager-gnome system-config-printer pipewire-audio
+dolphin imagemagick shotwell flameshot timeshift calamares chromium
+evolution-data-server sane-airscan samba winbind"
+
+instalado() { dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }
+
+# "Cliente de e-mail" não é um programa: é um atalho do xfce4-settings que abre o
+# leitor de e-mail padrão (o Evolution). O pacote não pode sair; o atalho só some do menu.
+mkdir -p /usr/local/share/applications
+cat > /usr/local/share/applications/xfce4-mail-reader.desktop <<'FIM'
+[Desktop Entry]
+Type=Application
+Name=Mail Reader
+Name[pt_BR]=Cliente de e-mail
+Exec=exo-open --launch MailReader %u
+NoDisplay=true
+Hidden=true
+FIM
+
+PACOTES=$(printf '%s\n' "$TIRAR" | awk 'NF{print $1}')
+LISTA=""
+for p in $PACOTES; do instalado "$p" && LISTA="$LISTA $p"; done
+
+# Ark: o Thunar precisa de um programa de compactação para "Extrair aqui"/"Compactar".
+# Se o Ark for o único, ele fica.
+case " $LISTA " in *" ark "*)
+  if ! instalado file-roller && ! instalado xarchiver && ! instalado engrampa; then
+    echo "Doors OS: ark fica (é o único programa de compactação; o Thunar usa para abrir .zip)"
+    LISTA=$(echo "$LISTA" | sed 's/ ark\b//')
+  fi ;;
+esac
+
+[ -n "$LISTA" ] || { echo "Doors OS: nenhum aplicativo extra do XFCE para tirar"; exit 0; }
+
+# Tirar um app derruba metapacotes como "xfce4-goodies" (depende do xfce4-dict) e o
+# autoremove levaria o resto junto. Por isso todo pacote que fica vira "manual":
+# só sai o que está na lista (e o que depender só dele).
+# shellcheck disable=SC2046
+apt-mark manual $(dpkg-query -W -f='${db:Status-Status} ${Package}\n' | awk '$1=="installed"{print $2}') >/dev/null
+
+# um por um, simulando antes: se levaria algo do MANTER (ou um doors-*), não tira
+REMOVER=""
+for p in $LISTA; do
+  SIM=$(apt-get -s --no-download purge $REMOVER "$p" 2>/dev/null | awk '$1=="Purg"{print $2}') || { echo "Doors OS: $p fica (apt recusou)"; continue; }
+  LEVA=""
+  for q in $SIM; do
+    case " $(echo $MANTER) " in *" $q "*) LEVA="$LEVA $q" ;; esac
+    case "$q" in doors-*) LEVA="$LEVA $q" ;; esac
+  done
+  if [ -n "$LEVA" ]; then echo "Doors OS: $p fica (levaria:$LEVA)"; else REMOVER="$REMOVER $p"; fi
+done
+
+if [ -n "$REMOVER" ]; then
+  # shellcheck disable=SC2086
+  apt-get -y --no-download purge $REMOVER
+  echo "Doors OS: aplicativos tirados do XFCE:$REMOVER"
+fi
