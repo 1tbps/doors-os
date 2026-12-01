@@ -1,8 +1,11 @@
 doors-digitacao (0.3.0) trixie; urgency=medium
 
-  * Sons: clique de tecla (3 variações), espaço, erro, acerto de palavra,
-    perda de vida e conclusão; música de fundo calma (lições) e animada
-    (jogo). Tudo sintetizado do zero (sons/gerar-sons.py), domínio público.
+  * Sons de máquina de escrever: tecla (4 variações), espaço, campainha no
+    acerto de palavra, campainha + retorno do carro ao concluir; erro e perda
+    de vida; música de fundo calma (lições) e animada (jogo). Tudo
+    sintetizado do zero (sons/gerar-sons.py), domínio público.
+  * Efeitos tocados por pw-play/paplay/aplay (um processo por som: nenhum
+    toque se perde digitando rápido); música pelo GStreamer.
   * Configurações: sons e música ligam e desligam separados (salvo por
     usuário). A música pausa quando a janela perde o foco.
   * Jogo "Chuva de palavras" refeito: 10 fases com dificuldade crescente

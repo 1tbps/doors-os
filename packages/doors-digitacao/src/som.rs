@@ -1,13 +1,16 @@
 //! Sons das teclas, do erro e dos acertos, e música de fundo.
 //!
-//! Toca pelo GtkMediaFile (GStreamer, pacote libgtk-4-media-gstreamer). Se o
-//! backend de mídia ou os arquivos faltarem, o programa segue em silêncio.
+//! Efeitos (WAV): tocados por pw-play, paplay ou aplay, um processo por som.
+//! Música (OGG, em loop): GtkMediaFile (GStreamer, libgtk-4-media-gstreamer).
+//! Se faltar algo, o programa segue em silêncio.
 //! Os arquivos ficam em /usr/share/doors-digitacao/sons (gerados por
 //! sons/gerar-sons.py, domínio público).
 
 use gtk::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Efeito {
@@ -33,49 +36,51 @@ pub enum Musica {
     Jogo,
 }
 
-/// Algumas cópias de cada som, usadas em rodízio: assim uma tecla não corta a anterior.
-struct Grupo {
-    arquivos: Vec<gtk::MediaFile>,
-    proximo: Cell<usize>,
+/// Programa que toca os efeitos: cada som é um processo curto (pw-play no
+/// PipeWire, paplay no PulseAudio ou aplay no ALSA). Assim nenhum toque se
+/// perde e um não corta o outro, mesmo digitando rápido.
+fn achar_tocador() -> Option<(PathBuf, &'static [&'static str])> {
+    let caminhos: Vec<PathBuf> = std::env::var_os("PATH")
+        .map(|p| std::env::split_paths(&p).collect())
+        .unwrap_or_else(|| vec![PathBuf::from("/usr/bin")]);
+    let opcoes: [(&str, &'static [&'static str]); 3] = [("pw-play", &[]), ("paplay", &[]), ("aplay", &["-q"])];
+    for (nome, args) in opcoes {
+        if let Some(p) = caminhos.iter().map(|d| d.join(nome)).find(|p| p.is_file()) {
+            return Some((p, args));
+        }
+    }
+    None
 }
 
-impl Grupo {
-    fn novo(pasta: &Path, nomes: &[&str], copias: usize, volume: f64) -> Grupo {
-        let mut arquivos = Vec::new();
-        for _ in 0..copias {
-            for nome in nomes {
-                let m = gtk::MediaFile::for_filename(pasta.join(format!("{nome}.ogg")));
-                m.set_volume(volume);
-                arquivos.push(m);
-            }
-        }
-        Grupo { arquivos, proximo: Cell::new(0) }
-    }
+/// quantos sons estão tocando agora (limite para não acumular processos)
+static TOCANDO: AtomicUsize = AtomicUsize::new(0);
 
-    fn tocar(&self) {
-        if self.arquivos.is_empty() {
-            return;
-        }
-        let i = self.proximo.get() % self.arquivos.len();
-        self.proximo.set(i + 1);
-        let m = &self.arquivos[i];
-        if m.error().is_some() {
-            return;
-        }
-        // recomeça do início, mesmo que ainda esteja tocando ou já tenha terminado
-        if m.is_playing() {
-            m.pause();
-        }
-        if m.is_seekable() {
-            m.seek(0);
-        }
-        m.play();
+fn tocar_arquivo(tocador: &(PathBuf, &'static [&'static str]), arquivo: &Path) {
+    if TOCANDO.load(Ordering::Relaxed) >= 32 {
+        return;
+    }
+    let filho = Command::new(&tocador.0)
+        .args(tocador.1)
+        .arg(arquivo)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
+    if let Ok(mut filho) = filho {
+        TOCANDO.fetch_add(1, Ordering::Relaxed);
+        // espera o processo acabar numa thread (sem processos zumbis)
+        std::thread::spawn(move || {
+            let _ = filho.wait();
+            TOCANDO.fetch_sub(1, Ordering::Relaxed);
+        });
     }
 }
 
 pub struct Sons {
     pasta: Option<PathBuf>,
-    grupos: RefCell<Vec<(Efeito, Grupo)>>,
+    tocador: Option<(PathBuf, &'static [&'static str])>,
+    /// variações do som da tecla, em rodízio
+    proxima_tecla: Cell<usize>,
     musicas: RefCell<Vec<(Musica, gtk::MediaFile)>>,
     efeitos_ligados: Cell<bool>,
     musica_ligada: Cell<bool>,
@@ -85,7 +90,7 @@ pub struct Sons {
     ativo: Cell<bool>,
 }
 
-/// Onde estão os .ogg: variável DOORS_DIGITACAO_SONS, pasta instalada ou data/sons ao lado do código.
+/// Onde estão os sons: variável DOORS_DIGITACAO_SONS, pasta instalada ou data/sons ao lado do código.
 fn achar_pasta() -> Option<PathBuf> {
     let mut candidatas: Vec<PathBuf> = Vec::new();
     if let Some(p) = std::env::var_os("DOORS_DIGITACAO_SONS") {
@@ -98,40 +103,21 @@ fn achar_pasta() -> Option<PathBuf> {
             candidatas.push(raiz.join("data").join("sons"));
         }
     }
-    candidatas.into_iter().find(|p| p.join("tecla1.ogg").is_file())
+    candidatas.into_iter().find(|p| p.join("tecla1.wav").is_file())
 }
 
 impl Sons {
     pub fn novo(efeitos_ligados: bool, musica_ligada: bool) -> Sons {
-        let s = Sons {
+        Sons {
             pasta: achar_pasta(),
-            grupos: RefCell::new(Vec::new()),
+            tocador: achar_tocador(),
+            proxima_tecla: Cell::new(0),
             musicas: RefCell::new(Vec::new()),
             efeitos_ligados: Cell::new(efeitos_ligados),
             musica_ligada: Cell::new(musica_ligada),
             atual: Cell::new(Musica::Calma),
             ativo: Cell::new(true),
-        };
-        if efeitos_ligados {
-            s.preparar_efeitos();
         }
-        s
-    }
-
-    /// Abre os arquivos dos efeitos (antes da primeira tecla, para não atrasar o som).
-    fn preparar_efeitos(&self) {
-        let Some(pasta) = self.pasta.as_deref() else { return };
-        if !self.grupos.borrow().is_empty() {
-            return;
-        }
-        *self.grupos.borrow_mut() = vec![
-            (Efeito::Tecla, Grupo::novo(pasta, &["tecla1", "tecla2", "tecla3"], 1, 0.55)),
-            (Efeito::Espaco, Grupo::novo(pasta, &["espaco"], 1, 0.55)),
-            (Efeito::Erro, Grupo::novo(pasta, &["erro"], 1, 0.6)),
-            (Efeito::Palavra, Grupo::novo(pasta, &["palavra"], 1, 0.5)),
-            (Efeito::Vida, Grupo::novo(pasta, &["vida"], 1, 0.6)),
-            (Efeito::Conclusao, Grupo::novo(pasta, &["conclusao"], 1, 0.6)),
-        ];
     }
 
     pub fn efeitos_ligados(&self) -> bool {
@@ -144,9 +130,6 @@ impl Sons {
 
     pub fn ligar_efeitos(&self, sim: bool) {
         self.efeitos_ligados.set(sim);
-        if sim {
-            self.preparar_efeitos();
-        }
     }
 
     pub fn ligar_musica(&self, sim: bool) {
@@ -158,9 +141,20 @@ impl Sons {
         if !self.efeitos_ligados.get() {
             return;
         }
-        if let Some((_, g)) = self.grupos.borrow().iter().find(|(k, _)| *k == e) {
-            g.tocar();
-        }
+        let (Some(pasta), Some(tocador)) = (self.pasta.as_deref(), self.tocador.as_ref()) else { return };
+        let nome = match e {
+            Efeito::Tecla => {
+                let k = self.proxima_tecla.get();
+                self.proxima_tecla.set((k + 1) % 4);
+                ["tecla1", "tecla2", "tecla3", "tecla4"][k]
+            }
+            Efeito::Espaco => "espaco",
+            Efeito::Erro => "erro",
+            Efeito::Palavra => "palavra",
+            Efeito::Vida => "vida",
+            Efeito::Conclusao => "conclusao",
+        };
+        tocar_arquivo(tocador, &pasta.join(format!("{nome}.wav")));
     }
 
     /// Som de uma tecla digitada: espaço tem som próprio.

@@ -6,6 +6,7 @@ domínio público (CC0 1.0). Requer python3-numpy e ffmpeg (com libvorbis).
 
     python3 sons/gerar-sons.py            # grava os .ogg em data/sons/
 
+Efeitos em WAV (curtos, tocam na hora com pw-play/paplay/aplay); músicas em OGG.
 O resultado é determinístico (sementes fixas): rodar de novo gera os mesmos sons.
 """
 
@@ -153,24 +154,63 @@ def normalizar(x, pico_db):
 
 # ------------------------------------------------------------------ efeitos
 
-def tecla(semente, tom=1.0):
-    """clique de teclado mecânico: estalo agudo + corpo + batida grave"""
-    n = int(0.07 * TAXA)
+def alto(x, pico_db=-1.0, drive=2.5):
+    """deixa o efeito forte e "presente": saturação suave e pico perto do máximo"""
+    x = x / np.max(np.abs(x))
+    return normalizar(np.tanh(drive * x), pico_db)
+
+
+def anel(n, freqs, quedas, amps):
     t = np.arange(n) / TAXA
-    estalo = passa_alta(ruido(n, semente), 3500) * env(n, 0.0003, 0.004)
-    corpo = passa_baixa(passa_alta(ruido(n, semente + 1), 900), 4000) * env(n, 0.0008, 0.012)
-    batida = np.sin(2 * np.pi * 170 * tom * t) * env(n, 0.001, 0.014)
-    ressoa = np.sin(2 * np.pi * 2300 * tom * t) * env(n, 0.0005, 0.006)
-    return normalizar(0.9 * estalo + 0.7 * corpo + 0.6 * batida + 0.15 * ressoa, -4)
+    x = np.zeros(n)
+    for f, q, a in zip(freqs, quedas, amps):
+        x += a * np.sin(2 * np.pi * f * t) * np.exp(-t / q)
+    return x
+
+
+def tecla(semente, tom=1.0):
+    """tecla de máquina de escrever: a haste bate no rolo ("clac"), o metal
+    ressoa e o carro anda um passo ("tic" do escape)"""
+    n = int(0.16 * TAXA)
+    t = np.arange(n) / TAXA
+    x = np.zeros(n)
+    # dedo apertando a tecla: estalo leve
+    x[: int(0.004 * TAXA)] += 0.35 * passa_alta(ruido(int(0.004 * TAXA), semente), 2500) * env(int(0.004 * TAXA), 0.0002, 0.0012)
+    # haste batendo no rolo, ~9 ms depois: o "clac" forte
+    i = int((0.008 + 0.002 * tom) * TAXA)
+    m = n - i
+    golpe = passa_alta(ruido(m, semente + 1), 1200) * env(m, 0.0001, 0.0035)
+    corpo = passa_baixa(ruido(m, semente + 2), 1500) * env(m, 0.0003, 0.012)
+    batida = np.sin(2 * np.pi * 210 * tom * t[:m]) * env(m, 0.0005, 0.018)
+    metal = anel(m, [2380 * tom, 3470 * tom, 4930 * tom, 6260 * tom], [0.030, 0.022, 0.016, 0.010], [0.30, 0.22, 0.15, 0.10])
+    x[i:] += 1.0 * golpe + 0.6 * corpo + 0.45 * batida + metal
+    # escape do carro, ~55 ms depois
+    k = int(0.055 * TAXA)
+    m2 = int(0.02 * TAXA)
+    x[k : k + m2] += 0.28 * passa_alta(ruido(m2, semente + 3), 3000) * env(m2, 0.0002, 0.002)
+    x[k : k + m2] += 0.12 * anel(m2, [5200 * tom], [0.004], [1.0])
+    return alto(x, -1.0, 2.2)
 
 
 def espaco():
-    n = int(0.11 * TAXA)
+    """barra de espaço: batida mais grave e o carro andando, sem a haste"""
+    n = int(0.14 * TAXA)
     t = np.arange(n) / TAXA
-    estalo = passa_alta(ruido(n, 31), 2500) * env(n, 0.0005, 0.005)
-    corpo = passa_baixa(ruido(n, 32), 1800) * env(n, 0.001, 0.02)
-    batida = np.sin(2 * np.pi * 110 * t) * env(n, 0.001, 0.03)
-    return normalizar(0.6 * estalo + 0.9 * corpo + 0.9 * batida, -4)
+    x = 0.8 * passa_baixa(ruido(n, 31), 1200) * env(n, 0.0005, 0.016)
+    x += 0.7 * np.sin(2 * np.pi * 120 * t) * env(n, 0.001, 0.03)
+    x += 0.35 * passa_alta(ruido(n, 32), 2000) * env(n, 0.0002, 0.003)
+    k = int(0.04 * TAXA)
+    m2 = int(0.02 * TAXA)
+    x[k : k + m2] += 0.35 * passa_alta(ruido(m2, 33), 3000) * env(m2, 0.0002, 0.002)
+    return alto(x, -1.5, 2.0)
+
+
+def sino(dur=0.9, f=2150.0):
+    """campainha da máquina de escrever (parciais inarmônicos)"""
+    n = int(dur * TAXA)
+    x = anel(n, [f, f * 2.76, f * 5.40, f * 0.5], [0.45, 0.20, 0.09, 0.30], [1.0, 0.45, 0.2, 0.15])
+    x[: int(0.003 * TAXA)] += 0.4 * passa_alta(ruido(int(0.003 * TAXA), 41), 3000)
+    return x
 
 
 def erro():
@@ -182,15 +222,12 @@ def erro():
         x = np.tanh(2.2 * np.sin(2 * np.pi * f * t)) + 0.4 * np.sin(2 * np.pi * f * 0.5 * t)
         partes.append(x * env(len(t), 0.003, dur * 0.6) * np.minimum(1, (dur - t) * 60))
         partes.append(np.zeros(int(0.02 * TAXA)))
-    return normalizar(passa_baixa(np.concatenate(partes), 2200), -3)
+    return alto(passa_baixa(np.concatenate(partes), 2200), -1.0, 1.5)
 
 
 def palavra():
-    """acerto de palavra no jogo: duas notas subindo"""
-    x = np.zeros(int(0.45 * TAXA))
-    colocar(x, epiano(84, 0.3, 0.8, 0.6), 0.0, False)
-    colocar(x, epiano(91, 0.35, 1.0, 0.6), 0.07, False)
-    return normalizar(x, -4)
+    """acerto de palavra no jogo: a campainha da máquina de escrever"""
+    return alto(sino(0.8), -1.5, 1.2)
 
 
 def vida():
@@ -198,16 +235,24 @@ def vida():
     x = np.zeros(int(0.7 * TAXA))
     for k, nota in enumerate((67, 63, 60)):
         colocar(x, pulso(nota, 0.25, 1.0), k * 0.12, False)
-    return normalizar(passa_baixa(x, 2500), -4)
+    return alto(passa_baixa(x, 2500), -1.0, 1.5)
 
 
 def conclusao():
-    """lição/teste concluído: arpejo maior"""
-    x = np.zeros(int(1.6 * TAXA))
-    for k, nota in enumerate((72, 76, 79, 84)):
-        colocar(x, epiano(nota, 1.1 - k * 0.1, 0.9, 0.8), k * 0.1, False)
-    colocar(x, epiano(60, 1.3, 0.5, 0.4), 0.0, False)
-    return normalizar(reverb(x, 1.0, 0.2), -3)
+    """lição/teste/fase concluídos: campainha e o carro voltando (catraca)"""
+    x = np.zeros(int(1.4 * TAXA))
+    colocar(x, sino(1.2), 0.0, False)
+    # catraca do retorno do carro: cliques cada vez mais rápidos
+    quando = 0.25
+    passo = 0.045
+    for k in range(14):
+        m = int(0.012 * TAXA)
+        clique = passa_alta(ruido(m, 60 + k), 2500) * env(m, 0.0002, 0.0018)
+        colocar(x, 0.5 * clique, quando, False)
+        quando += passo
+        passo *= 0.9
+    colocar(x, 0.9 * tecla(70, 0.8), quando + 0.02, False)
+    return alto(x, -1.0, 1.3)
 
 
 # ------------------------------------------------------------------ músicas (loops sem emenda)
@@ -297,14 +342,26 @@ def gravar_ogg(nome, x, qualidade):
     print(f"{nome}.ogg  {os.path.getsize(destino) // 1024} KB", file=sys.stderr)
 
 
+def gravar_wav(nome, x):
+    os.makedirs(SAIDA, exist_ok=True)
+    destino = os.path.join(SAIDA, nome + ".wav")
+    pcm = (np.clip(x, -1, 1) * 32767).astype("<i2")
+    with wave.open(destino, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(TAXA)
+        w.writeframes(pcm.tobytes())
+    print(f"{nome}.wav  {os.path.getsize(destino) // 1024} KB", file=sys.stderr)
+
+
 def main():
-    for k, (sem, tom) in enumerate(((11, 1.0), (13, 1.06), (17, 0.95))):
-        gravar_ogg(f"tecla{k + 1}", tecla(sem, tom), 4)
-    gravar_ogg("espaco", espaco(), 4)
-    gravar_ogg("erro", erro(), 4)
-    gravar_ogg("palavra", palavra(), 4)
-    gravar_ogg("vida", vida(), 4)
-    gravar_ogg("conclusao", conclusao(), 4)
+    for k, (sem, tom) in enumerate(((11, 1.0), (13, 1.05), (17, 0.95), (19, 1.02))):
+        gravar_wav(f"tecla{k + 1}", tecla(sem, tom))
+    gravar_wav("espaco", espaco())
+    gravar_wav("erro", erro())
+    gravar_wav("palavra", palavra())
+    gravar_wav("vida", vida())
+    gravar_wav("conclusao", conclusao())
     gravar_ogg("musica-calma", musica_calma(), 1)
     gravar_ogg("musica-jogo", musica_jogo(), 1)
 
