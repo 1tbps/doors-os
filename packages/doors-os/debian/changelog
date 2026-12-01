@@ -7,6 +7,12 @@ doors-os (0.5~rc1) trixie; urgency=medium
     ordem. O conteúdo das pastas também fica em ordem (Entrar no domínio e
     Pasta do scanner continuam no começo de Sistema). Uma fileira a mais de
     ícones por tela (32 em vez de 24 numa tela larga), para usar menos telas.
+  * doors-xfce-settings: novo "Meu perfil" (doors-perfil) no menu e nas
+    Configurações do XFCE. O usuário troca a própria foto (aparece no menu,
+    na tela de login e na de bloqueio) e a própria senha. Funciona com
+    usuário do domínio: a senha é trocada no servidor do AD pelo passwd
+    (pam_winbind) e a foto vai para o AccountsService. A foto no topo do
+    menu Whisker abre o "Meu perfil".
 
  -- Doors OS Project <noreply@doors-os.invalid>  Mon, 30 Nov 2026 15:40:00 -0300
 

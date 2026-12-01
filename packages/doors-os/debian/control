@@ -37,12 +37,15 @@ Package: doors-xfce-settings
 Architecture: all
 Depends: ${misc:Depends}, doors-artwork, xfce4-panel, xfce4-settings, xfwm4,
  greybird-gtk-theme, elementary-xfce-icon-theme, fonts-noto-core,
- xfce4-whiskermenu-plugin, xfce4-pulseaudio-plugin, xfce4-notifyd, conky-std
+ xfce4-whiskermenu-plugin, xfce4-pulseaudio-plugin, xfce4-notifyd, conky-std,
+ python3, python3-gi, gir1.2-gtk-3.0, accountsservice
 Description: aparência padrão do Doors OS para o XFCE
  Painel único na parte de baixo (menu Whisker, atalhos, lista de janelas,
  bandeja e relógio), tema de janelas e controles Greybird, ícones
  elementary-xfce, fontes Noto Sans e tela de login no mesmo estilo.
  Vale para novos usuários; quem já tem configuração própria não é alterado.
+ Inclui "Meu perfil" (doors-perfil), onde cada usuário, local ou do
+ domínio, troca a própria foto e a própria senha.
 
 Package: doors-kde-settings
 Architecture: all

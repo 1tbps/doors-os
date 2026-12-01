@@ -6,3 +6,5 @@ xfce/lightdm/50-doors.conf usr/share/lightdm/lightdm-gtk-greeter.conf.d/
 xfce/xfconf/xfce4-desktop.xml etc/xdg/xfce4/xfconf/xfce-perchannel-xml/
 xfce/bin/doors-painel-flutuante usr/bin/
 xfce/autostart/doors-painel-flutuante.desktop etc/xdg/autostart/
+xfce/bin/doors-perfil usr/bin/
+xfce/applications/doors-perfil.desktop usr/share/applications/
