@@ -29,6 +29,12 @@ pub struct Progresso {
     pub texto_modo: String,
     /// "parar" (só avança com o caractere certo) ou "seguir" (marca o erro e avança)
     pub erro_modo: String,
+    /// sons das teclas, do erro e dos acertos (padrão: ligados)
+    pub sons_desligados: bool,
+    /// música de fundo (padrão: ligada)
+    pub musica_desligada: bool,
+    /// estrelas de cada fase do jogo (índice da fase)
+    pub fases: Vec<u8>,
 }
 
 impl Progresso {
@@ -37,6 +43,15 @@ impl Progresso {
         for linha in t.lines() {
             let Some((k, v)) = linha.split_once('=') else { continue };
             let nums: Vec<u32> = v.split(',').filter_map(|n| n.trim().parse().ok()).collect();
+            if let Some(i) = k.strip_prefix("fase.").and_then(|n| n.parse::<usize>().ok()) {
+                if i < 100 && nums.len() == 1 {
+                    if p.fases.len() <= i {
+                        p.fases.resize(i + 1, 0);
+                    }
+                    p.fases[i] = nums[0].min(3) as u8;
+                }
+                continue;
+            }
             if let Some(i) = k.strip_prefix("licao.").and_then(|n| n.parse::<usize>().ok()) {
                 if i < 200 && nums.len() == 3 {
                     if p.licoes.len() <= i {
@@ -52,6 +67,8 @@ impl Progresso {
                 "layout" => p.layout = v.trim().to_string(),
                 "texto" => p.texto_modo = v.trim().to_string(),
                 "erro" => p.erro_modo = v.trim().to_string(),
+                "sons" => p.sons_desligados = v.trim() == "nao",
+                "musica" => p.musica_desligada = v.trim() == "nao",
                 "teste" => {
                     let partes: Vec<&str> = v.split(',').collect();
                     if partes.len() == 3 {
@@ -69,9 +86,20 @@ impl Progresso {
     pub fn para_texto(&self) -> String {
         let mut s = String::from("# Doors Digitação\n");
         s.push_str(&format!(
-            "pontos={}\njogo={}\nlayout={}\ntexto={}\nerro={}\n",
-            self.pontos, self.recorde_jogo, self.layout, self.texto_modo, self.erro_modo
+            "pontos={}\njogo={}\nlayout={}\ntexto={}\nerro={}\nsons={}\nmusica={}\n",
+            self.pontos,
+            self.recorde_jogo,
+            self.layout,
+            self.texto_modo,
+            self.erro_modo,
+            if self.sons_desligados { "nao" } else { "sim" },
+            if self.musica_desligada { "nao" } else { "sim" }
         ));
+        for (i, e) in self.fases.iter().enumerate() {
+            if *e > 0 {
+                s.push_str(&format!("fase.{i}={e}\n"));
+            }
+        }
         for (i, r) in self.licoes.iter().enumerate() {
             if r.estrelas > 0 || r.ppm > 0 {
                 s.push_str(&format!("licao.{i}={},{},{}\n", r.estrelas, r.ppm, r.precisao));
@@ -116,6 +144,24 @@ impl Progresso {
     /// Lição liberada: a primeira sempre; as outras depois de ao menos 1 estrela na anterior.
     pub fn liberada(&self, i: usize) -> bool {
         i == 0 || self.resultado(i - 1).estrelas > 0
+    }
+
+    /// Estrelas de uma fase do jogo.
+    pub fn fase(&self, i: usize) -> u8 {
+        self.fases.get(i).copied().unwrap_or(0)
+    }
+
+    /// Guarda as estrelas da fase se for melhor.
+    pub fn registrar_fase(&mut self, i: usize, estrelas: u8) {
+        if self.fases.len() <= i {
+            self.fases.resize(i + 1, 0);
+        }
+        self.fases[i] = self.fases[i].max(estrelas.min(3));
+    }
+
+    /// Fase do jogo liberada: a primeira sempre; as outras depois de passar a anterior.
+    pub fn fase_liberada(&self, i: usize) -> bool {
+        i == 0 || self.fase(i - 1) > 0
     }
 
     pub fn estrelas_total(&self) -> u32 {
@@ -174,6 +220,8 @@ mod testes {
         p.layout = "us-intl".into();
         p.texto_modo = "rolagem".into();
         p.erro_modo = "seguir".into();
+        p.musica_desligada = true;
+        p.registrar_fase(3, 2);
         let q = Progresso::de_texto(&p.para_texto());
         assert_eq!(q.resultado(2), Resultado { estrelas: 2, ppm: 18, precisao: 96 });
         assert_eq!(q.testes.len(), 1);
@@ -181,6 +229,9 @@ mod testes {
         assert_eq!(q.layout, "us-intl");
         assert_eq!((q.texto_modo.as_str(), q.erro_modo.as_str()), ("rolagem", "seguir"));
         assert_eq!(q.pontos, 300 + 300);
+        assert!(!q.sons_desligados && q.musica_desligada);
+        assert_eq!((q.fase(3), q.fase(2)), (2, 0));
+        assert!(q.fase_liberada(4) && !q.fase_liberada(3));
     }
 
     #[test]

@@ -1,0 +1,12 @@
+Sons do Doors Digitação
+
+Todos os sons e músicas desta pasta foram sintetizados do zero pelo script
+sons/gerar-sons.py do código-fonte do Doors Digitação (não usam amostras de
+terceiros) e estão em domínio público: CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+tecla1-3.ogg   clique de tecla          erro.ogg       tecla errada
+espaco.ogg     barra de espaço          palavra.ogg    palavra certa no jogo
+vida.ogg       perdeu uma vida          conclusao.ogg  lição/teste/fase concluídos
+musica-calma.ogg   fundo das lições (loop, 48 s)
+musica-jogo.ogg    fundo do jogo (loop, 31 s)

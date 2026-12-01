@@ -1,17 +1,20 @@
 //! Doors Digitação — curso de digitação todo em português (Rust + GTK4).
 //! Páginas: Lições, Teste de velocidade, Jogo, Progresso e Teclado.
 
+mod jogo;
 mod licoes;
 mod motor;
 mod progresso;
+mod som;
 mod teclado;
 mod textos;
 
 use gtk::prelude::*;
 use gtk::{cairo, gdk, glib};
-use licoes::{Sorteio, LICOES};
+use licoes::LICOES;
 use motor::{estrelas, Resultado, Sessao};
 use progresso::Progresso;
+use som::{Efeito, Musica, Sons};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::Duration;
@@ -27,6 +30,7 @@ struct App {
     progresso: RefCell<Progresso>,
     detectado: (Layout, bool),
     janela: RefCell<Option<gtk::ApplicationWindow>>,
+    sons: Sons,
 }
 
 impl App {
@@ -409,6 +413,7 @@ fn treino(app: &Rc<App>, area: &gtk::Box, modo: Modo, voltar: Rc<dyn Fn()>) {
             p.salvar();
             let (nivel, _, _) = p.nivel();
             drop(p);
+            app.sons.tocar(Efeito::Conclusao);
             let c = rotulo(&cabecalho, "estrelas");
             resultado.append(&c);
             resultado.append(&rotulo(
@@ -441,12 +446,17 @@ fn treino(app: &Rc<App>, area: &gtk::Box, modo: Modo, voltar: Rc<dyn Fn()>) {
     };
 
     let entrada = {
-        let (s, atualizar, concluir) = (sessao.clone(), atualizar.clone(), concluir.clone());
+        let (s, atualizar, concluir, app_sons) = (sessao.clone(), atualizar.clone(), concluir.clone(), app.clone());
         captura(move |c| {
             if c == '\n' || c == '\r' {
                 return;
             }
             let r = s.borrow_mut().digitar(c);
+            match r {
+                Resultado::Certo => app_sons.sons.tecla(c, true),
+                Resultado::Errado => app_sons.sons.tecla(c, false),
+                Resultado::Fim => {}
+            }
             atualizar();
             if r == Resultado::Fim {
                 concluir();
@@ -606,189 +616,417 @@ fn pagina_teste(app: &Rc<App>) -> gtk::Box {
     raiz
 }
 
-// ------------------------------------------------------------------ jogo: palavras caindo
-
-struct Caindo {
-    texto: String,
-    x: f64,
-    y: f64,
-}
-
-struct Jogo {
-    palavras: Vec<Caindo>,
-    digitado: String,
-    pontos: u32,
-    vidas: u32,
-    ativo: bool,
-    ticks: u64,
-    sorteio: Sorteio,
-    erro: u32,
-}
+// ------------------------------------------------------------------ jogo: chuva de palavras
 
 fn pagina_jogo(app: &Rc<App>) -> gtk::Box {
-    let p = pagina("Jogo: palavras caindo", "Digite cada palavra antes que ela chegue ao chão. Quanto mais você acerta, mais rápido fica.");
-    let layout = app.layout();
-    let banco: Rc<Vec<String>> = Rc::new(
-        textos::PALAVRAS.iter().filter(|w| w.chars().count() >= 3).map(|w| teclado::adaptar(layout, w)).collect(),
-    );
-    let jogo = Rc::new(RefCell::new(Jogo { palavras: vec![], digitado: String::new(), pontos: 0, vidas: 3, ativo: false, ticks: 0, sorteio: Sorteio::novo(App::semente()), erro: 0 }));
-    let placar = rotulo("", "secao");
-    p.append(&placar);
-    let desenho = gtk::DrawingArea::new();
-    desenho.set_content_height(440);
-    desenho.set_hexpand(true);
-    p.append(&desenho);
-    let iniciar = gtk::Button::with_label("Começar");
-    iniciar.add_css_class("suggested-action");
-    iniciar.set_halign(gtk::Align::Start);
-    p.append(&iniciar);
-    {
-        let j = jogo.clone();
-        desenho.set_draw_func(move |_, cr, w, h| {
-            let (w, h) = (w as f64, h as f64);
-            let j = j.borrow();
-            caixa(cr, 0.0, 0.0, w, h, 14.0);
-            cr.set_source_rgb(0.06, 0.10, 0.17);
+    let raiz = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    let mostrar_lista: Rc<RefCell<Option<Rc<dyn Fn()>>>> = Rc::new(RefCell::new(None));
+    let lista: Rc<dyn Fn()> = {
+        let (app, raiz, ml) = (app.clone(), raiz.clone(), mostrar_lista.clone());
+        Rc::new(move || {
+            limpar(&raiz);
+            app.sons.musica(Musica::Calma);
+            let p = pagina(
+                "Jogo: chuva de palavras",
+                "Digite as palavras antes que cheguem ao chão. Cada fase é mais difícil que a anterior: passe com pelo menos uma vida para liberar a próxima. Dica: a barra de espaço solta a palavra que você começou.",
+            );
+            let grade = gtk::FlowBox::new();
+            grade.set_selection_mode(gtk::SelectionMode::None);
+            grade.set_max_children_per_line(4);
+            grade.set_min_children_per_line(2);
+            grade.set_row_spacing(10);
+            grade.set_column_spacing(10);
+            grade.set_homogeneous(true);
+            let prog = app.progresso.borrow().clone();
+            let cartoes: Vec<(Option<usize>, String, String, String, bool)> = jogo::FASES
+                .iter()
+                .enumerate()
+                .map(|(i, f)| {
+                    let liberada = prog.fase_liberada(i);
+                    (
+                        Some(i),
+                        format!("Fase {}. {}", i + 1, f.nome),
+                        if liberada { texto_estrelas(prog.fase(i)) } else { "🔒".to_string() },
+                        if liberada { format!("{} · meta: {}", f.descricao, f.meta) } else { "passe a fase anterior".to_string() },
+                        liberada,
+                    )
+                })
+                .chain(std::iter::once((
+                    None,
+                    "Sem fim".to_string(),
+                    "∞".to_string(),
+                    format!("fica cada vez mais rápido · recorde: {}", prog.recorde_jogo),
+                    true,
+                )))
+                .collect();
+            for (fase, titulo, estrelas, sub, liberada) in cartoes {
+                let caixa = gtk::Box::new(gtk::Orientation::Vertical, 4);
+                let t = gtk::Label::new(Some(&titulo));
+                t.add_css_class("titulo");
+                t.set_halign(gtk::Align::Start);
+                caixa.append(&t);
+                let e = gtk::Label::new(Some(&estrelas));
+                e.add_css_class("estrelas");
+                e.set_halign(gtk::Align::Start);
+                caixa.append(&e);
+                let s = gtk::Label::new(Some(&sub));
+                s.add_css_class("dim-label");
+                s.set_halign(gtk::Align::Start);
+                s.set_wrap(true);
+                s.set_xalign(0.0);
+                caixa.append(&s);
+                let b = gtk::Button::new();
+                b.add_css_class("cartao-licao");
+                b.set_child(Some(&caixa));
+                b.set_sensitive(liberada);
+                let (app, raiz, ml) = (app.clone(), raiz.clone(), ml.clone());
+                b.connect_clicked(move |_| {
+                    let voltar = ml.borrow().clone().unwrap();
+                    tela_jogo(&app, &raiz, fase, voltar);
+                });
+                grade.insert(&b, -1);
+            }
+            p.append(&grade);
+            raiz.append(&p);
+        })
+    };
+    *mostrar_lista.borrow_mut() = Some(lista.clone());
+    lista();
+    raiz
+}
+
+/// Desenha `s` letra por letra a partir de (x, y); devolve a posição x de cada letra.
+fn posicoes_letras(cr: &cairo::Context, s: &[char], x: f64) -> Vec<(f64, f64)> {
+    let mut v = Vec::with_capacity(s.len());
+    let mut cx = x;
+    for c in s {
+        let adv = cr.text_extents(&c.to_string()).map(|e| e.x_advance()).unwrap_or(12.0);
+        v.push((cx, adv));
+        cx += adv;
+    }
+    v
+}
+
+fn desenhar_jogo(cr: &cairo::Context, w: f64, h: f64, j: &jogo::Partida, pausado: bool) {
+    use jogo::Estado;
+    // céu
+    let g = cairo::LinearGradient::new(0.0, 0.0, 0.0, h);
+    g.add_color_stop_rgb(0.0, 0.04, 0.07, 0.15);
+    g.add_color_stop_rgb(1.0, 0.09, 0.16, 0.28);
+    caixa(cr, 0.0, 0.0, w, h, 14.0);
+    let _ = cr.set_source(&g);
+    let _ = cr.fill();
+    // estrelinhas fixas
+    cr.set_source_rgba(1.0, 1.0, 1.0, 0.25);
+    for k in 0..40u64 {
+        let sx = ((k * 7919) % 1000) as f64 / 1000.0 * w;
+        let sy = ((k * 104729) % 1000) as f64 / 1000.0 * h * 0.8;
+        cr.arc(sx, sy, if k % 5 == 0 { 1.6 } else { 1.0 }, 0.0, 6.3);
+        let _ = cr.fill();
+    }
+    // chão (fica vermelho quando uma palavra cai)
+    let fc = j.flash_chao;
+    cr.set_source_rgb(0.18 + 0.6 * fc, 0.47 - 0.25 * fc, 0.71 - 0.45 * fc);
+    cr.rectangle(0.0, h - 8.0, w, 8.0);
+    let _ = cr.fill();
+    if fc > 0.0 {
+        let gc = cairo::LinearGradient::new(0.0, h - 80.0, 0.0, h);
+        gc.add_color_stop_rgba(0.0, 0.9, 0.2, 0.2, 0.0);
+        gc.add_color_stop_rgba(1.0, 0.9, 0.2, 0.2, 0.45 * fc);
+        cr.rectangle(0.0, h - 80.0, w, 80.0);
+        let _ = cr.set_source(&gc);
+        let _ = cr.fill();
+    }
+
+    let letras_soltas = j.fase.map(|i| matches!(jogo::FASES[i].tipo, jogo::Tipo::Letras(_))).unwrap_or(false);
+    let tam = if letras_soltas { 36.0 } else { 26.0 };
+    cr.select_font_face("Noto Sans", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
+    cr.set_font_size(tam);
+    let alvo = j.alvo;
+    for pal in &j.palavras {
+        let s: String = pal.texto.iter().collect();
+        let largura = cr.text_extents(&s).map(|e| e.x_advance()).unwrap_or(100.0);
+        let mut x = 20.0 + pal.x * (w - 40.0 - largura).max(1.0);
+        let y = 36.0 + pal.y * (h - 60.0);
+        if pal.tremor > 0.0 {
+            x += (j.tempo * 70.0).sin() * 8.0 * pal.tremor;
+        }
+        let e_alvo = Some(pal.id) == alvo;
+        let perigo = ((pal.y - 0.65) / 0.35).clamp(0.0, 1.0);
+        let alfa = pal.surgir;
+        if e_alvo {
+            caixa(cr, x - 10.0, y - tam * 0.95, largura + 20.0, tam * 1.35, tam * 0.45);
+            cr.set_source_rgba(0.18, 0.47, 0.71, 0.55);
+            let _ = cr.fill_preserve();
+            cr.set_source_rgba(0.55, 0.80, 1.0, 0.9);
+            cr.set_line_width(2.0);
+            let _ = cr.stroke();
+        } else if perigo > 0.0 {
+            // brilho vermelho quando chega perto do chão
+            caixa(cr, x - 8.0, y - tam * 0.9, largura + 16.0, tam * 1.25, tam * 0.4);
+            cr.set_source_rgba(0.85, 0.2, 0.2, 0.25 * perigo);
             let _ = cr.fill();
-            cr.set_source_rgb(0.18, 0.47, 0.71);
-            cr.rectangle(0.0, h - 6.0, w, 6.0);
-            let _ = cr.fill();
-            for pal in &j.palavras {
-                let x = pal.x * (w - 160.0) + 20.0;
-                let y = pal.y * (h - 40.0) + 24.0;
-                let acerto = pal.texto.starts_with(&j.digitado) && !j.digitado.is_empty();
-                cr.select_font_face("Noto Sans", cairo::FontSlant::Normal, cairo::FontWeight::Bold);
-                cr.set_font_size(22.0);
-                if acerto {
-                    let n = j.digitado.chars().count();
-                    let feito: String = pal.texto.chars().take(n).collect();
-                    let resto: String = pal.texto.chars().skip(n).collect();
-                    cr.set_source_rgb(1.0, 0.82, 0.48);
-                    cr.move_to(x, y);
-                    let _ = cr.show_text(&feito);
-                    cr.set_source_rgb(0.95, 0.96, 0.97);
-                    let _ = cr.show_text(&resto);
+        }
+        let pos = posicoes_letras(cr, &pal.texto, x);
+        let feitos = if e_alvo { j.digitados } else { 0 };
+        for (k, c) in pal.texto.iter().enumerate() {
+            let (lx, adv) = pos[k];
+            let cs = c.to_string();
+            cr.save().ok();
+            if k < feitos {
+                cr.set_source_rgba(0.45, 0.90, 0.55, alfa);
+                if k + 1 == feitos && j.pop > 0.0 {
+                    // a letra que acabou de ser digitada "pula"
+                    let esc = 1.0 + 0.5 * j.pop;
+                    cr.translate(lx + adv / 2.0, y - tam * 0.35 - 6.0 * j.pop);
+                    cr.scale(esc, esc);
+                    cr.move_to(-adv / 2.0, tam * 0.35);
                 } else {
-                    cr.set_source_rgb(0.95, 0.96, 0.97);
-                    cr.move_to(x, y);
-                    let _ = cr.show_text(&pal.texto);
+                    cr.move_to(lx, y);
                 }
+            } else {
+                let (r, g, b) = if e_alvo && k == feitos { (1.0, 0.85, 0.35) } else { (0.96 - 0.05 * perigo, 0.96 - 0.5 * perigo, 0.97 - 0.55 * perigo) };
+                cr.set_source_rgba(r, g, b, alfa);
+                cr.move_to(lx, y);
             }
-            if !j.ativo {
-                cr.set_source_rgb(0.95, 0.96, 0.97);
-                texto_centro(cr, if j.vidas == 0 { "Fim de jogo" } else { "Clique em Começar" }, w / 2.0, h / 2.0, 30.0);
-            }
-            if j.erro > 0 {
-                cr.set_source_rgba(0.75, 0.22, 0.24, 0.35);
-                cr.rectangle(0.0, 0.0, w, h);
+            let _ = cr.show_text(&cs);
+            cr.restore().ok();
+            if e_alvo && k == feitos {
+                // sublinhado na próxima letra
+                cr.set_source_rgba(1.0, 0.85, 0.35, 0.9);
+                cr.rectangle(lx, y + 5.0, adv, 3.0);
                 let _ = cr.fill();
             }
-        });
+        }
+    }
+    // letras voando depois de um acerto
+    for p in &j.particulas {
+        let px = 20.0 + p.x * (w - 60.0) + 20.0;
+        let py = 36.0 + p.y * (h - 60.0);
+        cr.save().ok();
+        cr.translate(px, py);
+        cr.rotate(p.giro * (1.0 - p.vida));
+        cr.set_source_rgba(0.45 + 0.5 * (1.0 - p.vida), 0.90, 0.55, p.vida.clamp(0.0, 1.0));
+        cr.move_to(-tam * 0.3, tam * 0.3);
+        let _ = cr.show_text(&p.c.to_string());
+        cr.restore().ok();
+    }
+    cr.set_font_size(22.0);
+    for f in &j.flutuantes {
+        cr.set_source_rgba(1.0, 0.82, 0.30, f.vida.clamp(0.0, 1.0));
+        cr.move_to(20.0 + f.x * (w - 100.0) + 20.0, 36.0 + f.y * (h - 60.0) - 20.0);
+        let _ = cr.show_text(&f.texto);
+    }
+    if j.flash_erro > 0.0 {
+        caixa(cr, 0.0, 0.0, w, h, 14.0);
+        cr.set_source_rgba(0.75, 0.22, 0.24, 0.28 * j.flash_erro);
+        let _ = cr.fill();
+    }
+    // textos por cima
+    let painel = |cr: &cairo::Context, linhas: &[(&str, f64)], alfa: f64| {
+        caixa(cr, w / 2.0 - 260.0, h / 2.0 - 90.0, 520.0, 170.0, 18.0);
+        cr.set_source_rgba(0.02, 0.04, 0.09, 0.72 * alfa);
+        let _ = cr.fill();
+        let mut yy = h / 2.0 - 40.0;
+        for (t, tam) in linhas {
+            cr.set_source_rgba(0.96, 0.96, 0.97, alfa);
+            texto_centro(cr, t, w / 2.0, yy, *tam);
+            yy += tam * 1.5;
+        }
+    };
+    match j.estado {
+        Estado::Abertura => {
+            let alfa = (1.0 - (j.tempo - 1.3).max(0.0) / 0.5).clamp(0.0, 1.0);
+            match j.fase {
+                Some(i) => {
+                    let f = &jogo::FASES[i];
+                    painel(cr, &[(&format!("Fase {}", i + 1), 34.0), (f.nome, 24.0), (&format!("{} · acerte {}", f.descricao, f.meta), 16.0)], alfa)
+                }
+                None => painel(cr, &[("Sem fim", 34.0), ("Até onde você chega?", 22.0)], alfa),
+            }
+        }
+        Estado::Venceu => {
+            painel(cr, &[("Fase concluída!", 34.0), (&texto_estrelas(j.estrelas()), 34.0), (&format!("{} pontos", j.pontos), 18.0)], 1.0)
+        }
+        Estado::Perdeu => painel(
+            cr,
+            &[("Fim de jogo", 34.0), (&format!("{} pontos · {} palavras", j.pontos, j.feitas), 20.0), ("Tente de novo!", 18.0)],
+            1.0,
+        ),
+        Estado::Jogando if pausado => painel(cr, &[("Pausado", 34.0), ("Clique aqui para continuar", 18.0)], 1.0),
+        Estado::Jogando => {}
+    }
+}
+
+/// Tela de uma partida (uma fase ou o modo sem fim).
+fn tela_jogo(app: &Rc<App>, raiz: &gtk::Box, fase: Option<usize>, voltar: Rc<dyn Fn()>) {
+    limpar(raiz);
+    let area = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    area.set_margin_top(20);
+    area.set_margin_bottom(20);
+    area.set_margin_start(24);
+    area.set_margin_end(24);
+    raiz.append(&area);
+    let layout = app.layout();
+    let partida = Rc::new(RefCell::new(jogo::Partida::nova(fase, layout, App::semente())));
+    let pausado = Rc::new(Cell::new(false));
+
+    let topo = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+    let titulo = match fase {
+        Some(i) => format!("Fase {} — {}", i + 1, jogo::FASES[i].nome),
+        None => "Sem fim".to_string(),
+    };
+    let t = rotulo(&titulo, "pagina-titulo");
+    t.set_hexpand(true);
+    topo.append(&t);
+    let recomecar = gtk::Button::with_label("Recomeçar");
+    let botao_voltar = gtk::Button::with_label("Voltar às fases");
+    topo.append(&recomecar);
+    topo.append(&botao_voltar);
+    area.append(&topo);
+    let placar = rotulo("", "secao");
+    area.append(&placar);
+    let desenho = gtk::DrawingArea::new();
+    desenho.set_content_height(460);
+    desenho.set_hexpand(true);
+    area.append(&desenho);
+    let resultado = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    resultado.set_visible(false);
+    area.append(&resultado);
+    {
+        let (j, pz) = (partida.clone(), pausado.clone());
+        desenho.set_draw_func(move |_, cr, w, h| desenhar_jogo(cr, w as f64, h as f64, &j.borrow(), pz.get()));
     }
     let atualizar_placar = {
-        let (j, placar, app) = (jogo.clone(), placar.clone(), app.clone());
+        let (j, placar, app) = (partida.clone(), placar.clone(), app.clone());
         move || {
             let j = j.borrow();
+            let progresso = match j.meta() {
+                Some(m) => format!("Palavras: {} de {}", j.feitas.min(m), m),
+                None => format!("Nível {}  ·  Recorde: {}", j.nivel(), app.progresso.borrow().recorde_jogo),
+            };
+            let seq = if j.sequencia >= 3 { format!("   ·   Sequência ×{}", j.sequencia) } else { String::new() };
             placar.set_text(&format!(
-                "Pontos: {}   ·   Vidas: {}   ·   Digitando: {}   ·   Recorde: {}",
+                "Pontos: {}   ·   Vidas: {}{}   ·   {}{}",
                 j.pontos,
                 "♥".repeat(j.vidas as usize),
-                if j.digitado.is_empty() { "—".to_string() } else { j.digitado.clone() },
-                app.progresso.borrow().recorde_jogo
+                "♡".repeat(3usize.saturating_sub(j.vidas as usize)),
+                progresso,
+                seq
             ));
         }
     };
     atualizar_placar();
-    let entrada = {
-        let (j, desenho, ap) = (jogo.clone(), desenho.clone(), atualizar_placar.clone());
-        captura(move |c| {
-            let mut j = j.borrow_mut();
-            if !j.ativo {
-                return;
+
+    let tocar_eventos = {
+        let app = app.clone();
+        move |ev: &[jogo::Evento]| {
+            use jogo::Evento as E;
+            for e in ev {
+                app.sons.tocar(match e {
+                    E::Tecla => Efeito::Tecla,
+                    E::Espaco => Efeito::Espaco,
+                    E::Erro => Efeito::Erro,
+                    E::Palavra => Efeito::Palavra,
+                    E::Vida | E::Perdeu => Efeito::Vida,
+                    E::Venceu => Efeito::Conclusao,
+                });
             }
-            if c == ' ' || c == '\n' {
-                j.digitado.clear();
-            } else {
-                j.digitado.push(c);
-                let d = j.digitado.clone();
-                if let Some(k) = j.palavras.iter().position(|p| p.texto == d) {
-                    let n = j.palavras[k].texto.chars().count() as u32;
-                    j.palavras.remove(k);
-                    j.pontos += n * 10;
-                    j.digitado.clear();
-                } else if !j.palavras.iter().any(|p| p.texto.starts_with(&d)) {
-                    j.digitado.clear();
-                    j.erro = 4;
+        }
+    };
+
+    // fim da partida: guarda progresso e mostra os botões
+    let terminar: Rc<dyn Fn()> = {
+        let (app, j, resultado, raiz, voltar) = (app.clone(), partida.clone(), resultado.clone(), raiz.clone(), voltar.clone());
+        Rc::new(move || {
+            let (venceu, estrelas, pontos) = {
+                let j = j.borrow();
+                (j.estado == jogo::Estado::Venceu, j.estrelas(), j.pontos)
+            };
+            {
+                let mut pr = app.progresso.borrow_mut();
+                match fase {
+                    Some(i) if venceu => pr.registrar_fase(i, estrelas),
+                    None if pontos > pr.recorde_jogo => pr.recorde_jogo = pontos,
+                    _ => {}
+                }
+                pr.pontos += pontos as u64 / 10;
+                pr.salvar();
+            }
+            app.sons.musica(Musica::Calma);
+            limpar(&resultado);
+            let de_novo = gtk::Button::with_label("Jogar de novo");
+            {
+                let (app, raiz, voltar) = (app.clone(), raiz.clone(), voltar.clone());
+                de_novo.connect_clicked(move |_| tela_jogo(&app, &raiz, fase, voltar.clone()));
+            }
+            resultado.append(&de_novo);
+            if let Some(i) = fase {
+                if venceu && i + 1 < jogo::FASES.len() {
+                    let prox = gtk::Button::with_label("Próxima fase →");
+                    prox.add_css_class("suggested-action");
+                    let (app, raiz, voltar) = (app.clone(), raiz.clone(), voltar.clone());
+                    prox.connect_clicked(move |_| tela_jogo(&app, &raiz, Some(i + 1), voltar.clone()));
+                    resultado.append(&prox);
+                    prox.grab_focus();
                 }
             }
-            drop(j);
-            ap();
-            desenho.queue_draw();
+            let lista = gtk::Button::with_label("Voltar às fases");
+            let v = voltar.clone();
+            lista.connect_clicked(move |_| v());
+            resultado.append(&lista);
+            resultado.set_visible(true);
         })
     };
-    p.append(&entrada);
-    {
-        let (j, desenho, ap, banco, app, entrada) = (jogo.clone(), desenho.clone(), atualizar_placar.clone(), banco.clone(), app.clone(), entrada.clone());
-        let botao = iniciar.clone();
-        iniciar.connect_clicked(move |_| {
-            {
-                let mut g = j.borrow_mut();
-                if g.ativo {
-                    return;
-                }
-                g.palavras.clear();
-                g.digitado.clear();
-                g.pontos = 0;
-                g.vidas = 3;
-                g.ticks = 0;
-                g.ativo = true;
+
+    let entrada = {
+        let (j, desenho, ap, te, terminar) = (partida.clone(), desenho.clone(), atualizar_placar.clone(), tocar_eventos.clone(), terminar.clone());
+        captura(move |c| {
+            let ev = j.borrow_mut().digitar(c);
+            te(&ev);
+            ap();
+            desenho.queue_draw();
+            if ev.contains(&jogo::Evento::Venceu) {
+                terminar();
             }
-            botao.set_sensitive(false);
-            entrada.grab_focus();
-            let (j, desenho, ap, banco, app, botao) = (j.clone(), desenho.clone(), ap.clone(), banco.clone(), app.clone(), botao.clone());
-            glib::timeout_add_local(Duration::from_millis(33), move || {
-                let mut g = j.borrow_mut();
-                g.ticks += 1;
-                if g.erro > 0 {
-                    g.erro -= 1;
-                }
-                let nivel = 1.0 + g.pontos as f64 / 400.0;
-                let intervalo = (75.0 / nivel).max(22.0) as u64;
-                if g.ticks % intervalo == 1 || g.palavras.is_empty() {
-                    let k = g.sorteio.ate(banco.len());
-                    let x = g.sorteio.ate(1000) as f64 / 1000.0;
-                    g.palavras.push(Caindo { texto: banco[k].clone(), x, y: 0.0 });
-                }
-                let vel = 0.0018 * nivel;
-                for pal in g.palavras.iter_mut() {
-                    pal.y += vel;
-                }
-                let antes = g.palavras.len();
-                g.palavras.retain(|p| p.y < 1.0);
-                let perdidas = (antes - g.palavras.len()) as u32;
-                g.vidas = g.vidas.saturating_sub(perdidas);
-                let fim = g.vidas == 0;
-                if fim {
-                    g.ativo = false;
-                    let pts = g.pontos;
-                    drop(g);
-                    let mut pr = app.progresso.borrow_mut();
-                    if pts > pr.recorde_jogo {
-                        pr.recorde_jogo = pts;
-                    }
-                    pr.pontos += pts as u64 / 10;
-                    pr.salvar();
-                    drop(pr);
-                    botao.set_sensitive(true);
-                    ap();
-                    desenho.queue_draw();
-                    return glib::ControlFlow::Break;
-                }
-                drop(g);
-                ap();
+        })
+    };
+    area.append(&entrada);
+
+    // relógio da animação (~60 quadros por segundo)
+    {
+        let (j, desenho, ap, te, terminar, app, pz, entrada) =
+            (partida.clone(), desenho.clone(), atualizar_placar.clone(), tocar_eventos.clone(), terminar.clone(), app.clone(), pausado.clone(), entrada.clone());
+        let mut ultimo = std::time::Instant::now();
+        glib::timeout_add_local(Duration::from_millis(16), move || {
+            if desenho.root().is_none() {
+                return glib::ControlFlow::Break;
+            }
+            let agora = std::time::Instant::now();
+            let dt = agora.duration_since(ultimo).as_secs_f64().min(0.1);
+            ultimo = agora;
+            // pausa se a janela perde o foco, se a página do jogo some ou se o campo perde o foco
+            let janela_ativa = desenho.root().and_downcast::<gtk::Window>().map(|w| w.is_active()).unwrap_or(false);
+            let ativa = j.borrow().ativa();
+            let pausar = ativa && (!desenho.is_mapped() || !janela_ativa || !entrada.has_focus());
+            pz.set(pausar && j.borrow().estado == jogo::Estado::Jogando);
+            if desenho.is_mapped() {
+                app.sons.musica(if ativa { Musica::Jogo } else { Musica::Calma });
+            }
+            if pausar {
                 desenho.queue_draw();
-                glib::ControlFlow::Continue
-            });
+                return glib::ControlFlow::Continue;
+            }
+            let ev = j.borrow_mut().passo(dt);
+            if !ev.is_empty() {
+                te(&ev);
+                ap();
+                if ev.contains(&jogo::Evento::Perdeu) {
+                    terminar();
+                }
+            }
+            desenho.queue_draw();
+            glib::ControlFlow::Continue
         });
     }
     let clique = gtk::GestureClick::new();
@@ -799,7 +1037,12 @@ fn pagina_jogo(app: &Rc<App>) -> gtk::Box {
         });
     }
     desenho.add_controller(clique);
-    p
+    {
+        let (app, raiz, voltar) = (app.clone(), raiz.clone(), voltar.clone());
+        recomecar.connect_clicked(move |_| tela_jogo(&app, &raiz, fase, voltar.clone()));
+    }
+    botao_voltar.connect_clicked(move |_| voltar());
+    entrada.grab_focus();
 }
 
 fn pagina_progresso(app: &Rc<App>) -> gtk::Box {
@@ -869,7 +1112,50 @@ fn pagina_progresso(app: &Rc<App>) -> gtk::Box {
 }
 
 fn pagina_teclado(app: &Rc<App>, ao_mudar: Rc<dyn Fn()>) -> gtk::Box {
-    let p = pagina("Teclado e preferências", "As lições e o teclado na tela seguem o layout do seu teclado. O Doors detecta sozinho, mas você pode escolher outro, por exemplo para treinar para o teclado do trabalho.");
+    let p = pagina("Configurações", "");
+    // sons e música: cada um liga e desliga separado, guardado para cada usuário
+    p.append(&rotulo("Sons e música", "secao"));
+    let interruptor = |texto: &str, ligado: bool, mudar: Box<dyn Fn(bool)>| {
+        let linha = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+        let s = gtk::Switch::new();
+        s.set_active(ligado);
+        s.set_valign(gtk::Align::Center);
+        s.connect_active_notify(move |s| mudar(s.is_active()));
+        linha.append(&s);
+        let l = rotulo(texto, "");
+        l.set_valign(gtk::Align::Center);
+        linha.append(&l);
+        p.append(&linha);
+    };
+    {
+        let a = app.clone();
+        interruptor(
+            "Sons: teclas, erros e acertos",
+            a.sons.efeitos_ligados(),
+            Box::new(move |sim| {
+                a.sons.ligar_efeitos(sim);
+                a.progresso.borrow_mut().sons_desligados = !sim;
+                a.progresso.borrow().salvar();
+                if sim {
+                    a.sons.tocar(Efeito::Palavra);
+                }
+            }),
+        );
+    }
+    {
+        let a = app.clone();
+        interruptor(
+            "Música de fundo",
+            a.sons.musica_ligada(),
+            Box::new(move |sim| {
+                a.sons.ligar_musica(sim);
+                a.progresso.borrow_mut().musica_desligada = !sim;
+                a.progresso.borrow().salvar();
+            }),
+        );
+    }
+    p.append(&rotulo("Teclado", "secao"));
+    p.append(&rotulo("As lições e o teclado na tela seguem o layout do seu teclado. O Doors detecta sozinho, mas você pode escolher outro, por exemplo para treinar para o teclado do trabalho.", "dim-label"));
     let (det, achou) = app.detectado;
     let atual = app.progresso.borrow().layout.clone();
     let mut grupo: Option<gtk::CheckButton> = None;
@@ -967,7 +1253,9 @@ fn pagina_teclado(app: &Rc<App>, ao_mudar: Rc<dyn Fn()>) -> gtk::Box {
 
 fn montar(gapp: &gtk::Application) {
     estilo();
-    let app = Rc::new(App { progresso: RefCell::new(Progresso::carregar()), detectado: teclado::detectar(), janela: RefCell::new(None) });
+    let progresso = Progresso::carregar();
+    let sons = Sons::novo(!progresso.sons_desligados, !progresso.musica_desligada);
+    let app = Rc::new(App { progresso: RefCell::new(progresso), detectado: teclado::detectar(), janela: RefCell::new(None), sons });
     let janela = gtk::ApplicationWindow::builder()
         .application(gapp)
         .title("Doors Digitação")
@@ -1009,7 +1297,7 @@ fn montar(gapp: &gtk::Application) {
             }
         })
     };
-    for (id, nome) in [("licoes", "Lições"), ("teste", "Teste de velocidade"), ("jogo", "Jogo"), ("progresso", "Progresso"), ("teclado", "Teclado e preferências")] {
+    for (id, nome) in [("licoes", "Lições"), ("teste", "Teste de velocidade"), ("jogo", "Jogo"), ("progresso", "Progresso"), ("teclado", "Configurações")] {
         let rolagem = gtk::ScrolledWindow::new();
         rolagem.set_hscrollbar_policy(gtk::PolicyType::Never);
         rolagem.set_child(Some(&fazer(id)));
@@ -1054,5 +1342,11 @@ fn montar(gapp: &gtk::Application) {
     raiz.append(&gtk::Separator::new(gtk::Orientation::Vertical));
     raiz.append(&pilha);
     janela.set_child(Some(&raiz));
+    {
+        // música só com a janela em primeiro plano
+        let app = app.clone();
+        janela.connect_is_active_notify(move |j| app.sons.janela_ativa(j.is_active()));
+    }
+    app.sons.musica(Musica::Calma);
     janela.present();
 }
