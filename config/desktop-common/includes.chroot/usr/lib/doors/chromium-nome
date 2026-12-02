@@ -1,0 +1,18 @@
+#!/bin/sh
+# Doors OS: no menu, o Chromium aparece só como "Chromium" (o Debian traduz o nome para
+# "Chromium Navegador de Internet"). Mexe só na seção [Desktop Entry]: as ações (Nova janela,
+# Nova janela anônima) continuam traduzidas. Roda no build e depois de cada apt
+# (/etc/apt/apt.conf.d/99doors-chromium-nome), porque a atualização do Chromium traz o nome de volta.
+F=/usr/share/applications/chromium.desktop
+[ -f "$F" ] || exit 0
+# já está certo? (nenhum Name[..] e Name=Chromium na seção principal)
+awk '/^\[/{s++} s==1 && (/^Name\[/ || (/^Name=/ && $0 != "Name=Chromium")){f=1} END{exit !f}' "$F" || exit 0
+T=$(mktemp) || exit 0
+awk '
+  /^\[/ { secao++ }
+  secao == 1 && /^Name\[/ { next }
+  secao == 1 && /^Name=/ { print "Name=Chromium"; next }
+  { print }
+' "$F" > "$T" && cat "$T" > "$F"
+rm -f "$T"
+exit 0
