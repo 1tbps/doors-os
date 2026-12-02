@@ -1,9 +1,0 @@
-[Unit]
-Description=Doors OS: VPN nova sem levar a internet junto (vigia as conexões de rede)
-
-[Path]
-PathChanged=/etc/NetworkManager/system-connections
-Unit=doors-vpn-dividida.service
-
-[Install]
-WantedBy=paths.target

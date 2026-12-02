@@ -1,5 +1,0 @@
-#!/bin/sh
-# VPN dividida por padrão: toda VPN nova só leva a rede da empresa (a internet continua local)
-set -e
-chmod 755 /usr/lib/doors/vpn-dividida /etc/NetworkManager/dispatcher.d/50-doors-vpn-rota
-systemctl enable doors-vpn-dividida.path
