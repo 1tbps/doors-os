@@ -27,3 +27,10 @@ zenity
 pkexec
 # acesso remoto por SSH para manutenção (openssh-server + /etc/ssh/sshd_config.d/10-doors.conf)
 doors-ssh
+# VPN SSTP (a VPN da Microsoft, porta 443) em todos os ambientes, pelo NetworkManager:
+# sstp-client faz a conexão; network-manager-sstp liga ao NetworkManager; network-manager-sstp-gnome
+# é a tela de configuração no GNOME, XFCE e Cinnamon (nm-connection-editor / Configurações).
+# No KDE a tela do SSTP já vem no plasma-nm (só precisa do network-manager-sstp).
+sstp-client
+network-manager-sstp
+network-manager-sstp-gnome

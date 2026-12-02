@@ -30,7 +30,8 @@ kde-config-tablet       Mesa digitalizadora
 "
 
 # o que NÃO pode sair junto (se tirar um pacote levaria um destes, ele fica)
-MANTER="plasma-desktop plasma-workspace kwin-x11 kwin-wayland sddm systemsettings dolphin
+MANTER="sstp-client network-manager-sstp network-manager-sstp-gnome
+plasma-desktop plasma-workspace kwin-x11 kwin-wayland sddm systemsettings dolphin
 konsole kate kwrite okular gwenview spectacle ark kwalletmanager-common kwalletd6 kwallet6
 plasma-nm plasma-pa powerdevil kscreen bluedevil system-config-printer print-manager
 pipewire-audio imagemagick flameshot timeshift calamares chromium evolution-data-server

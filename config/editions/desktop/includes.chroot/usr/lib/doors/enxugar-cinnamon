@@ -84,7 +84,8 @@ EDITOR="gnome-text-editor mousepad gedit"
 INSTALADOR="gnome-software gdebi synaptic"
 
 # o que NÃO pode sair junto (se tirar um pacote levaria um destes, ele fica)
-MANTER="cinnamon cinnamon-common cinnamon-session cinnamon-control-center
+MANTER="sstp-client network-manager-sstp network-manager-sstp-gnome
+cinnamon cinnamon-common cinnamon-session cinnamon-control-center
 cinnamon-settings-daemon cinnamon-screensaver cinnamon-l10n muffin nemo cjs
 lightdm lightdm-gtk-greeter nm-connection-editor network-manager network-manager-gnome
 blueman system-config-printer pipewire-audio xdg-desktop-portal-gtk xdg-desktop-portal-xapp

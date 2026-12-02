@@ -39,7 +39,8 @@ lightsoff               Luzes desligadas
 "
 
 # o que NÃO pode sair junto (se tirar um pacote levaria um destes, ele fica)
-MANTER="xfce4 xfce4-session xfwm4 xfdesktop4 xfce4-panel xfce4-settings xfconf thunar
+MANTER="sstp-client network-manager-sstp network-manager-sstp-gnome
+xfce4 xfce4-session xfwm4 xfdesktop4 xfce4-panel xfce4-settings xfconf thunar
 xfce4-terminal xfce4-pulseaudio-plugin xfce4-whiskermenu-plugin xfce4-notifyd
 xfce4-power-manager xfce4-screenshooter mousepad ristretto parole lightdm
 lightdm-gtk-greeter network-manager-gnome system-config-printer pipewire-audio
