@@ -137,6 +137,7 @@ esconder cinnamon-settings-gestures.desktop Gestos  # "Gestos": página das Conf
 # programas padrão no Cinnamon: imagens no Ristretto, PDF no Chromium
 # (arquivo só do Cinnamon: XDG_CURRENT_DESKTOP=X-Cinnamon -> x-cinnamon-mimeapps.list)
 IMG=chromium.desktop
+instalado eog && IMG=org.gnome.eog.desktop
 instalado ristretto && IMG=org.xfce.ristretto.desktop
 [ -f /usr/share/applications/$IMG ] || IMG=chromium.desktop
 mkdir -p /etc/xdg
