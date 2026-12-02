@@ -121,12 +121,20 @@ function verificar() {
         .map(([id, mon, pos]) => ({id: parseInt(id), mon: parseInt(mon), pos}));
     if (paineis.length === 0) return GLib.SOURCE_REMOVE;
 
-    // modelo: o painel do monitor principal (de preferência o de baixo ou o de cima)
+    // modelo: o painel do monitor principal (de preferência o de baixo ou o de cima).
+    // Se o principal não tiver painel (o painel ficou no outro monitor quando o
+    // principal foi trocado), vale o painel com mais applets de qualquer monitor.
+    const applets = global.settings.get_strv('enabled-applets');
+    const contar = p => applets.filter(a => a.split(':')[0] === 'panel' + p.id).length;
     const principal = Main.layoutManager.primaryIndex;
-    const doPrincipal = paineis.filter(p => p.mon === principal)
-        .sort((a, b) => POSICOES.indexOf(a.pos) - POSICOES.indexOf(b.pos));
-    const modelo = doPrincipal[0];
-    if (!modelo) return GLib.SOURCE_REMOVE;
+    const ordem = (a, b) => (b.mon === principal) - (a.mon === principal)
+        || contar(b) - contar(a)
+        || POSICOES.indexOf(a.pos) - POSICOES.indexOf(b.pos);
+    const modelo = paineis.filter(p => p.mon < nMonitores && contar(p) > 0).sort(ordem)[0];
+    if (!modelo) {
+        global.log('painel-por-monitor: nenhum painel com applets para copiar');
+        return GLib.SOURCE_REMOVE;
+    }
 
     const anotados = lerAnotacao();
     const novos = [];
@@ -135,10 +143,11 @@ function verificar() {
         if (anotados.includes(m)) continue; // o usuário apagou o painel deste monitor
         novos.push(m);
     }
+    global.log('painel-por-monitor: ' + nMonitores + ' monitores, modelo panel' + modelo.id +
+               ' (monitor ' + modelo.mon + '), sem painel: ' + (novos.join(', ') || 'nenhum'));
     if (novos.length === 0) return GLib.SOURCE_REMOVE;
 
     const s = global.settings;
-    const applets = s.get_strv('enabled-applets');
     const doModelo = applets.map(a => a.split(':'))
         .filter(a => a.length >= 5 && a[0] === 'panel' + modelo.id && podeCopiar(a[3], a[1]));
     let proximoId = Math.max(...paineis.map(p => p.id)) + 1;
