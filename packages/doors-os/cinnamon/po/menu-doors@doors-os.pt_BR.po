@@ -1,0 +1,284 @@
+# Menu do Doors OS (menu-doors@doors-os) em português do Brasil.
+# Textos que já existiam no Cinnamon 6.4 copiados da tradução do Cinnamon (cinnamon-translations 6.4.2, GPL-2+);
+# os que só existem no menu novo (6.6) traduzidos para o Doors OS.
+msgid ""
+msgstr ""
+"Project-Id-Version: menu-doors@doors-os\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-02 00:00-0300\n"
+"PO-Revision-Date: 2026-12-02 00:00-0300\n"
+"Last-Translator: Doors OS\n"
+"Language-Team: Portuguese (Brazil)\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n > 1;\n"
+
+msgid "Add to desktop"
+msgstr "Adicionar à área de trabalho"
+
+msgid "Add to favorites"
+msgstr "Adicionar aos favoritos"
+
+msgid "Add to panel"
+msgstr "Adicionar ao painel"
+
+msgid "All Applications"
+msgstr "Todos os Aplicativos"
+
+msgid "Allow the menu to animate on open and close"
+msgstr "Permitir animações do menu ao abrir e fechar"
+
+msgid "Alongside the search bar"
+msgstr "Ao lado da barra de busca"
+
+msgid "Appearance"
+msgstr "Aparência"
+
+msgid "Applications icon size"
+msgstr "Tamanho do ícone de aplicativos"
+
+msgid "At the bottom"
+msgstr "Embaixo"
+
+msgid "At the top"
+msgstr "Em cima"
+
+msgid "Avatar"
+msgstr "Foto do usuário"
+
+msgid "Behavior"
+msgstr "Comportamento"
+
+msgid "Categories icon size"
+msgstr "Tamanho do ícone de categorias"
+
+msgid "Change categories on hover"
+msgstr "Alterar categorias ao passar o mouse"
+
+msgid "Check this to specify a custom icon and label"
+msgstr "Marque isso para especificar um ícone e descrição personalizada"
+
+msgid "Choose whether or not to change categories by hovering."
+msgstr "Escolha se deseja ou não alterar as categorias passando o mouse."
+
+msgid ""
+"Choose whether or not to enable smooth autoscrolling in the application "
+"list."
+msgstr ""
+"Habilita ou desabilita a auto rolagem de forma suave na lista de "
+"aplicativos."
+
+msgid "Choose whether or not to show application descriptions in the menu."
+msgstr "Mostrar ou não a descrição dos aplicativos no menu."
+
+msgid "Choose whether or not to show favorite files in the menu."
+msgstr "Escolha se deseja ou não mostrar os arquivos favoritos no menu."
+
+msgid "Choose whether or not to show other bookmarks."
+msgstr "Mostrar ou não os outros favoritos de pastas."
+
+msgid "Choose whether or not to show recents in the menu."
+msgstr "Escolha se deseja ou não mostrar os recentes no menu."
+
+msgid "Choose whether or not to show the avatar."
+msgstr "Mostrar ou não a foto do usuário."
+
+msgid "Choose whether or not to show the desktop."
+msgstr "Mostrar ou não a área de trabalho."
+
+msgid "Choose whether or not to show the documents folder."
+msgstr "Mostrar ou não a pasta Documentos."
+
+msgid "Choose whether or not to show the downloads folder."
+msgstr "Mostrar ou não a pasta Downloads."
+
+msgid "Choose whether or not to show the home directory."
+msgstr "Mostrar ou não a pasta pessoal."
+
+msgid "Choose whether or not to show the left pane of the menu."
+msgstr "Escolha se será exibido o painel à esquerda do menu."
+
+msgid "Choose whether or not to show the music folder."
+msgstr "Mostrar ou não a pasta Músicas."
+
+msgid "Choose whether or not to show the pictures folder."
+msgstr "Mostrar ou não a pasta Imagens."
+
+msgid "Choose whether or not to show the videos folder."
+msgstr "Mostrar ou não a pasta Vídeos."
+
+msgid "Choose whether or not to use symbolic icons for categories."
+msgstr "Usar ou não ícones simbólicos nas categorias."
+
+msgid "Clear all recent documents"
+msgstr "Limpar todos os documentos recentes"
+
+msgid "Clear list"
+msgstr "Limpar lista"
+
+msgid "Content"
+msgstr "Conteúdo"
+
+msgid "Delay before the menu opens when hovered"
+msgstr "Atrasar antes do menu abrir ao passar o mouse"
+
+msgid "Desktop"
+msgstr "Área de Trabalho"
+
+msgid "Documents"
+msgstr "Documentos"
+
+msgid "Downloads"
+msgstr "Downloads"
+
+msgid "Edit menu"
+msgstr "Menu Editar"
+
+msgid "Enable autoscrolling in application list"
+msgstr "Habilitar auto rolagem na lista de aplicativos"
+
+msgid "Enable opening the menu when the mouse enters the applet"
+msgstr "Habilita abrir o menu quando o mouse é colocado sobre o applet"
+
+msgid "Enter custom text to show in the panel."
+msgstr "Insira um texto personalizado para ser mostrado no painel."
+
+msgid "Favorites"
+msgstr "Favoritos"
+
+msgid "Force the panel to be visible when opening the menu"
+msgstr "Força o painel a ficar visível ao abrir o menu"
+
+msgid "Home"
+msgstr "Pasta Pessoal"
+
+msgid "Icon"
+msgstr "Ícone"
+
+msgid "Icon size"
+msgstr "Tamanho do ícone"
+
+msgid "In the sidebar"
+msgstr "Na barra lateral"
+
+msgid "Keyboard shortcut to open and close the menu"
+msgstr "Atalho de teclado para abrir e fechar o menu"
+
+msgid "Leave the session"
+msgstr "Sair da sessão atual"
+
+msgid "Lock Screen"
+msgstr "Bloquear tela"
+
+msgid "Lock the screen"
+msgstr "Bloqueia a tela"
+
+msgid "Log Out"
+msgstr "Encerrar sessão"
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Menu hover delay"
+msgstr "Atraso ao passar o mouse sob o menu"
+
+msgid "Music"
+msgstr "Música"
+
+msgid "No recent documents"
+msgstr "Não há documentos recentes"
+
+msgid "Open the menu editor"
+msgstr "Abrir o editor de menu"
+
+msgid "Open the menu when I move my mouse over it"
+msgstr "Abrir menu quando mover o mouse sobre ele"
+
+msgid ""
+"Opening the menu will also show the main panel (which may be auto-hidden)."
+msgstr ""
+"Abrir o menu também exibirá o painel principal (que pode ser oculto "
+"automaticamente)."
+
+msgid "Options"
+msgstr "Opções"
+
+msgid "Other bookmarks"
+msgstr "Outros favoritos de pastas"
+
+msgid "Panel"
+msgstr "Painel"
+
+msgid "Pictures"
+msgstr "Imagens"
+
+msgid "Places"
+msgstr "Locais"
+
+msgid "Position of the search bar"
+msgstr "Posição da barra de busca"
+
+msgid "Position of the system buttons"
+msgstr "Posição dos botões do sistema"
+
+msgid "Press this button to customize your menu entries."
+msgstr "Pressione esse botão para personalizar os itens do seu menu."
+
+msgid "Properties"
+msgstr "Propriedades"
+
+msgid "Recent Files"
+msgstr "Arquivos recentes"
+
+msgid "Recents"
+msgstr "Recentes"
+
+msgid "Remove from favorites"
+msgstr "Remover dos favoritos"
+
+msgid "Restore the menu to its original size"
+msgstr "Restaure o menu para seu tamanho original"
+
+msgid "Run with dedicated GPU"
+msgstr "Execute com GPU dedicada"
+
+msgid "Select an icon to show in the panel."
+msgstr "Selecione um ícone para ser mostrado no painel."
+
+msgid "Show application descriptions"
+msgstr "Mostrar a descrição dos aplicativos"
+
+msgid "Shut Down"
+msgstr "Desligar"
+
+msgid "Shut down the computer"
+msgstr "Desligar o computador"
+
+msgid "Sidebar"
+msgstr "Barra lateral"
+
+msgid "Sidebar icon size"
+msgstr "Tamanho dos ícones da barra lateral"
+
+msgid "Text"
+msgstr "Texto"
+
+msgid "This file is no longer available"
+msgstr "Este arquivo não está mais disponível"
+
+msgid "Uninstall"
+msgstr "Desinstalar"
+
+msgid "Use a custom icon and label"
+msgstr "Utilizar um ícone e descrição personalizada"
+
+msgid "Use menu animations"
+msgstr "Usar animações do menu"
+
+msgid "Use symbolic icons for categories"
+msgstr "Usar ícones simbólicos nas categorias"
+
+msgid "Videos"
+msgstr "Vídeos"

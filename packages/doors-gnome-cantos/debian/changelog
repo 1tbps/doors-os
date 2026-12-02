@@ -1,3 +1,12 @@
+doors-gnome-cantos (12+doors3) trixie; urgency=medium
+
+  * Configurações dos cantos arredondados todas em português: a tradução
+    pt_BR do upstream estava quase toda marcada como "fuzzy" (o msgfmt
+    ignora) e por isso a janela abria em inglês. Tradução revista e
+    completa, inclusive o item do botão direito da área de trabalho.
+
+ -- Doors OS Project <noreply@doors-os.invalid>  Wed, 02 Dec 2026 09:30:00 -0300
+
 doors-gnome-cantos (12+doors2) trixie; urgency=medium
 
   * Primeira versão: Rounded Window Corners Reborn 12 para o GNOME 48, com a

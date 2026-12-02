@@ -1,3 +1,10 @@
+doors-kwin-cantos (0.11.0+doors1) trixie; urgency=medium
+
+  * Tradução pt_BR (o upstream não tem): nome do efeito em Efeitos da área
+    de trabalho ("Cantos arredondados") e a página de configurações inteira.
+
+ -- Doors OS Project <noreply@doors-os.invalid>  Wed, 02 Dec 2026 09:30:00 -0300
+
 doors-kwin-cantos (0.11.0) trixie; urgency=medium
 
   * Primeira versão: KDE-Rounded-Corners 0.11.0 para o KDE Plasma 6.3.

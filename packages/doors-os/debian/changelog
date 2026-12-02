@@ -20,6 +20,12 @@ doors-os (0.5~rc1) trixie; urgency=medium
     sem foco fica com as bolinhas cinza. Arte própria, gerada por
     branding/gerar-botoes-xfwm4.py.
 
+  * doors-cinnamon-settings: Menu (Doors) todo em português. As opções que
+    só existem no menu novo do Cinnamon 6.6 (barra lateral, foto do usuário,
+    posição da busca e dos botões do sistema...) apareciam em inglês nas
+    configurações do menu; agora o pacote traz a tradução pt_BR do menu
+    (menu-doors@doors-os.mo).
+
  -- Doors OS Project <noreply@doors-os.invalid>  Mon, 30 Nov 2026 15:40:00 -0300
 
 doors-os (0.4) trixie; urgency=medium
