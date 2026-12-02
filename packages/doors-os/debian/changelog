@@ -26,6 +26,16 @@ doors-os (0.5~rc1) trixie; urgency=medium
     configurações do menu; agora o pacote traz a tradução pt_BR do menu
     (menu-doors@doors-os.mo).
 
+  * doors-cinnamon-settings: painel em cada monitor. Com dois monitores, o
+    segundo ficava sem painel (o Cinnamon não tem "copiar painel"). A nova
+    extensão painel-por-monitor@doors-os (ligada por padrão) cria, no
+    monitor que não tem painel, um igual ao do principal: mesma posição e
+    altura, menu, lista de janelas (só as janelas daquele monitor), relógio
+    e mostrar a área de trabalho. Bandeja, rede, som e bateria ficam só no
+    principal. Vale ao entrar na sessão e ao ligar um monitor; ao desligar,
+    o Cinnamon esconde o painel e o mostra de novo quando o monitor volta.
+    Painel apagado pelo usuário não é recriado.
+
  -- Doors OS Project <noreply@doors-os.invalid>  Mon, 30 Nov 2026 15:40:00 -0300
 
 doors-os (0.4) trixie; urgency=medium
