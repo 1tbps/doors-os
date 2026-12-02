@@ -25,6 +25,8 @@ transmission-gtk        Transmission
 transmission-qt         Transmission (Qt)
 totem                   Vídeos
 totem-plugins           Vídeos (complementos)
+lightsoff               Luzes desligadas
+kde-config-tablet       Mesa digitalizadora
 "
 
 # o que NÃO pode sair junto (se tirar um pacote levaria um destes, ele fica)
@@ -35,6 +37,18 @@ pipewire-audio imagemagick flameshot timeshift calamares chromium evolution-data
 sane-airscan samba winbind zenity pkexec"
 
 instalado() { dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }
+
+# Atalhos que não são programas e que o Doors não quer no menu: o pacote não pode sair,
+# só o atalho some (cópia escondida em /usr/local/share/applications, que tem prioridade).
+# - Conky: o conky desenha o Nome e o IP no papel de parede (doors-*-settings depende dele)
+# - Mesa digitalizadora: página de configurações da Wacom (pedido do usuário, 2026-12-02)
+esconder() {  # esconder <arquivo.desktop> <nome>
+  mkdir -p /usr/local/share/applications
+  printf '[Desktop Entry]\nType=Application\nName=%s\nExec=true\nNoDisplay=true\nHidden=true\n' "$2" \
+    > "/usr/local/share/applications/$1"
+}
+esconder conky.desktop Conky
+esconder cinnamon-wacom-panel.desktop "Mesa digitalizadora"
 
 PACOTES=$(printf '%s\n' "$TIRAR" | awk 'NF{print $1}')
 LISTA=""

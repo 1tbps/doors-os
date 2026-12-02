@@ -44,7 +44,7 @@ gnome-music             Música
 nautilus                Nautilus (o Nemo continua como gerenciador de arquivos)
 gnome-nibbles           Nibbles
 okular                  Okular
-eog                     Olho do GNOME
+eog                     Olho do GNOME (PDF e imagens abrem no Chromium)
 aisleriot               Paciência AisleRiot
 pidgin                  Pidgin
 gimp                    GIMP
@@ -71,14 +71,14 @@ loupe                   Visualizador de imagens
 gnome-chess             Xadrez
 xfce4-terminal          Xfce Terminal (e Configurações do terminal Xfce)
 zutty                   Zutty
+lightsoff               Luzes desligadas
 "
 
 # De cada tipo fica UM (o primeiro da lista que estiver instalado), mesmo que esteja no TIRAR:
-# o sistema não pode ficar sem terminal, leitor de PDF, visualizador de imagens,
-# editor de texto nem um jeito de instalar programas.
+# o sistema não pode ficar sem terminal, editor de texto nem um jeito de instalar programas.
+# Leitor de PDF e visualizador de imagens não ficam (pedido do usuário, 2026-12-02):
+# PDF e imagens abrem no Chromium (o chromium.desktop aceita application/pdf e image/*).
 TERMINAL="gnome-terminal xfce4-terminal konsole zutty"
-DOCUMENTOS="evince papers atril okular"
-IMAGENS="eog loupe shotwell"
 EDITOR="gnome-text-editor mousepad gedit"
 INSTALADOR="gnome-software gdebi synaptic"
 
@@ -93,19 +93,29 @@ calamares chromium evolution-data-server sane-airscan samba winbind zenity pkexe
 
 instalado() { dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }
 
+# Atalhos que não são programas e que o Doors não quer no menu: o pacote não pode sair,
+# só o atalho some (cópia escondida em /usr/local/share/applications, que tem prioridade).
+# - Conky: o conky desenha o Nome e o IP no papel de parede (doors-*-settings depende dele)
+# - Mesa digitalizadora: página de configurações da Wacom (pedido do usuário, 2026-12-02)
+esconder() {  # esconder <arquivo.desktop> <nome>
+  mkdir -p /usr/local/share/applications
+  printf '[Desktop Entry]\nType=Application\nName=%s\nExec=true\nNoDisplay=true\nHidden=true\n' "$2" \
+    > "/usr/local/share/applications/$1"
+}
+esconder conky.desktop Conky
+esconder cinnamon-wacom-panel.desktop "Mesa digitalizadora"
+
 PACOTES=$(printf '%s\n' "$TIRAR" | awk 'NF{print $1}')
 LISTA=""
 for p in $PACOTES; do instalado "$p" && LISTA="$LISTA $p"; done
 
 # fica o primeiro instalado de cada tipo; ele sai da LISTA e entra no MANTER
-FICARAM=""
 ficar_um() {
   tipo=$1; shift
   for c in "$@"; do
     if instalado "$c"; then
       LISTA=$(echo " $LISTA " | sed "s/ $c / /; s/^ *//; s/ *$//")
       MANTER="$MANTER $c"
-      FICARAM="$FICARAM $c"
       echo "Doors OS: $tipo que fica: $c"
       return 0
     fi
@@ -115,46 +125,11 @@ ficar_um() {
 # shellcheck disable=SC2086
 ficar_um terminal $TERMINAL
 # shellcheck disable=SC2086
-ficar_um "leitor de documentos" $DOCUMENTOS
-# shellcheck disable=SC2086
-ficar_um "visualizador de imagens" $IMAGENS
-# shellcheck disable=SC2086
 ficar_um "editor de texto" $EDITOR
 # shellcheck disable=SC2086
 ficar_um "instalador de programas" $INSTALADOR
 
-# nome simples no menu para o leitor de documentos e o visualizador de imagens que ficaram
-# (o eog aparece como "Olho do GNOME" e o evince como "Evince"). Cópia do .desktop em
-# /usr/local/share/applications (tem prioridade); TryExec faz ela sumir se o app sair.
-renomear() {  # renomear <pacote> <arquivo.desktop> <nome>
-  orig=/usr/share/applications/$2
-  case " $FICARAM " in *" $1 "*) ;; *) return 0 ;; esac
-  [ -f "$orig" ] || return 0
-  mkdir -p /usr/local/share/applications
-  awk -v nome="$3" -v bin="$4" '
-    /^\[/ { secao++ }
-    secao == 1 && /^(Name\[pt_BR\]|Name\[pt\]|TryExec)=/ { next }
-    { print }
-    secao == 1 && /^Name=/ && !feito { print "Name[pt_BR]=" nome; print "Name[pt]=" nome; print "TryExec=" bin; feito = 1 }
-  ' "$orig" > "/usr/local/share/applications/$2"
-}
-renomear eog     org.gnome.eog.desktop    "Visualizador de imagens"    eog
-renomear loupe   org.gnome.Loupe.desktop  "Visualizador de imagens"    loupe
-renomear evince  org.gnome.Evince.desktop "Visualizador de documentos" evince
-renomear papers  org.gnome.Papers.desktop "Visualizador de documentos" papers
-
-# "Gestos" não é um programa: é uma página das Configurações do Cinnamon (pacote cinnamon,
-# que não pode sair). Só o atalho some do menu; a página continua dentro das Configurações.
-mkdir -p /usr/local/share/applications
-cat > /usr/local/share/applications/cinnamon-settings-gestures.desktop <<'FIM'
-[Desktop Entry]
-Type=Application
-Name=Gestures
-Name[pt_BR]=Gestos
-Exec=cinnamon-settings gestures
-NoDisplay=true
-Hidden=true
-FIM
+esconder cinnamon-settings-gestures.desktop Gestos  # "Gestos": página das Configurações do Cinnamon
 
 LISTA=$(echo $LISTA)
 [ -n "$LISTA" ] || { echo "Doors OS: nenhum aplicativo extra do Cinnamon para tirar"; exit 0; }
