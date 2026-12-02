@@ -30,6 +30,11 @@ kwalletmanager          KWalletManager
 gimp                    GIMP
 totem                   Vídeos
 totem-plugins           Vídeos (complementos)
+gnome-connections       Conexões (área de trabalho remota; a rede continua no ícone do painel)
+kmail                   KMail
+shotwell                Shotwell (fica o Ristretto)
+transmission-gtk        Transmission
+transmission-qt         Transmission (Qt)
 "
 
 # o que NÃO pode sair junto (se tirar um pacote levaria um destes, ele fica)
@@ -37,7 +42,7 @@ MANTER="xfce4 xfce4-session xfwm4 xfdesktop4 xfce4-panel xfce4-settings xfconf t
 xfce4-terminal xfce4-pulseaudio-plugin xfce4-whiskermenu-plugin xfce4-notifyd
 xfce4-power-manager xfce4-screenshooter mousepad ristretto parole lightdm
 lightdm-gtk-greeter network-manager-gnome system-config-printer pipewire-audio
-dolphin imagemagick shotwell flameshot timeshift calamares chromium
+dolphin imagemagick flameshot timeshift calamares chromium
 evolution-data-server sane-airscan samba winbind"
 
 instalado() { dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }

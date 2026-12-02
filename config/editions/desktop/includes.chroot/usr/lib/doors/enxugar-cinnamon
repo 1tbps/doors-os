@@ -1,0 +1,184 @@
+#!/bin/sh
+# Doors OS — roda no sistema INSTALADO com Cinnamon (chamado por escolher-ambiente cinnamon).
+# Tira do menu os aplicativos que o Cinnamon e as sobras dos outros ambientes deixam
+# e que o Doors não quer de fábrica (pedido do usuário, 2026-12-02).
+# Também pode ser rodado à mão, como root, num Cinnamon já instalado.
+set -euf
+export DEBIAN_FRONTEND=noninteractive
+
+# aplicativos a tirar (pacote -> nome no menu)
+TIRAR="
+gnome-2048              2048
+yelp                    Ajuda
+gnome-user-docs         Ajuda (manuais)
+brasero                 Brasero
+cheese                  Cheese
+five-or-more            Cinco ou mais
+gnome-connections       Conexões (área de trabalho remota; a rede continua no ícone do painel)
+systemsettings          Configurações do sistema KDE
+malcontent-gui          Controle parental
+simple-scan             Digitalizador de documentos
+kdepim-themeeditors     Editor de temas de cabeçalho do KMail
+pim-sieve-editor        Editor do Sieve
+evolution               Evolution
+evolution-plugins       Evolution (complementos)
+evolution-plugin-bogofilter  Evolution
+evolution-plugin-pstimport   Evolution
+pim-data-exporter       Exportador de dados PIM
+gedit                   gedit
+synaptic                Gerenciador de pacotes Synaptic
+gdebi                   Instalador de pacotes GDebi
+gnote                   Gnote
+gnome-sound-recorder    Gravador de som
+hexchat                 HexChat
+hitori                  Hitori
+kaddressbook            KAddressBook
+gnome-klotski           Klotski
+kmail                   KMail (e KTnef)
+konqueror               Konqueror
+konsole                 Konsole
+kwalletmanager          KWalletManager
+gnome-mahjongg          Mahjongg
+gnome-mines             Minas
+gnome-music             Música
+nautilus                Nautilus (o Nemo continua como gerenciador de arquivos)
+gnome-nibbles           Nibbles
+okular                  Okular
+eog                     Olho do GNOME
+aisleriot               Paciência AisleRiot
+pidgin                  Pidgin
+gimp                    GIMP
+quadrapassel            Quadrapassel
+four-in-a-row           Quatro em linha
+iagno                   Reversi
+rhythmbox               Rhythmbox
+gnome-robots            Robôs
+shotwell                Shotwell
+sound-juicer            Sound Juicer
+gnome-sudoku            Sudoku
+swell-foop              Swell Foop
+tali                    Tali
+gnome-taquin            Taquin
+gnome-tetravex          Tetravex
+transmission-gtk        Transmission
+transmission-qt         Transmission (Qt)
+totem                   Vídeos
+totem-plugins           Vídeos (complementos)
+evince                  Evince
+papers                  Visualizador de documentos
+atril                   Visualizador de documentos Atril
+loupe                   Visualizador de imagens
+gnome-chess             Xadrez
+xfce4-terminal          Xfce Terminal (e Configurações do terminal Xfce)
+zutty                   Zutty
+"
+
+# De cada tipo fica UM (o primeiro da lista que estiver instalado), mesmo que esteja no TIRAR:
+# o sistema não pode ficar sem terminal, leitor de PDF, visualizador de imagens,
+# editor de texto nem um jeito de instalar programas.
+TERMINAL="gnome-terminal xfce4-terminal konsole zutty"
+DOCUMENTOS="evince papers atril okular"
+IMAGENS="eog loupe shotwell"
+EDITOR="gnome-text-editor mousepad gedit"
+INSTALADOR="gnome-software gdebi synaptic"
+
+# o que NÃO pode sair junto (se tirar um pacote levaria um destes, ele fica)
+MANTER="cinnamon cinnamon-common cinnamon-session cinnamon-control-center
+cinnamon-settings-daemon cinnamon-screensaver cinnamon-l10n muffin nemo cjs
+lightdm lightdm-gtk-greeter nm-connection-editor network-manager network-manager-gnome
+blueman system-config-printer pipewire-audio xdg-desktop-portal-gtk xdg-desktop-portal-xapp
+gnome-terminal gnome-text-editor gnome-software gnome-calculator gnome-screenshot
+gnome-system-monitor gnome-disk-utility file-roller dolphin imagemagick flameshot timeshift
+calamares chromium evolution-data-server sane-airscan samba winbind zenity pkexec"
+
+instalado() { dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }
+
+PACOTES=$(printf '%s\n' "$TIRAR" | awk 'NF{print $1}')
+LISTA=""
+for p in $PACOTES; do instalado "$p" && LISTA="$LISTA $p"; done
+
+# fica o primeiro instalado de cada tipo; ele sai da LISTA e entra no MANTER
+FICARAM=""
+ficar_um() {
+  tipo=$1; shift
+  for c in "$@"; do
+    if instalado "$c"; then
+      LISTA=$(echo " $LISTA " | sed "s/ $c / /; s/^ *//; s/ *$//")
+      MANTER="$MANTER $c"
+      FICARAM="$FICARAM $c"
+      echo "Doors OS: $tipo que fica: $c"
+      return 0
+    fi
+  done
+  echo "Doors OS: aviso: nenhum $tipo instalado"
+}
+# shellcheck disable=SC2086
+ficar_um terminal $TERMINAL
+# shellcheck disable=SC2086
+ficar_um "leitor de documentos" $DOCUMENTOS
+# shellcheck disable=SC2086
+ficar_um "visualizador de imagens" $IMAGENS
+# shellcheck disable=SC2086
+ficar_um "editor de texto" $EDITOR
+# shellcheck disable=SC2086
+ficar_um "instalador de programas" $INSTALADOR
+
+# nome simples no menu para o leitor de documentos e o visualizador de imagens que ficaram
+# (o eog aparece como "Olho do GNOME" e o evince como "Evince"). Cópia do .desktop em
+# /usr/local/share/applications (tem prioridade); TryExec faz ela sumir se o app sair.
+renomear() {  # renomear <pacote> <arquivo.desktop> <nome>
+  orig=/usr/share/applications/$2
+  case " $FICARAM " in *" $1 "*) ;; *) return 0 ;; esac
+  [ -f "$orig" ] || return 0
+  mkdir -p /usr/local/share/applications
+  awk -v nome="$3" -v bin="$4" '
+    /^\[/ { secao++ }
+    secao == 1 && /^(Name\[pt_BR\]|Name\[pt\]|TryExec)=/ { next }
+    { print }
+    secao == 1 && /^Name=/ && !feito { print "Name[pt_BR]=" nome; print "Name[pt]=" nome; print "TryExec=" bin; feito = 1 }
+  ' "$orig" > "/usr/local/share/applications/$2"
+}
+renomear eog     org.gnome.eog.desktop    "Visualizador de imagens"    eog
+renomear loupe   org.gnome.Loupe.desktop  "Visualizador de imagens"    loupe
+renomear evince  org.gnome.Evince.desktop "Visualizador de documentos" evince
+renomear papers  org.gnome.Papers.desktop "Visualizador de documentos" papers
+
+# "Gestos" não é um programa: é uma página das Configurações do Cinnamon (pacote cinnamon,
+# que não pode sair). Só o atalho some do menu; a página continua dentro das Configurações.
+mkdir -p /usr/local/share/applications
+cat > /usr/local/share/applications/cinnamon-settings-gestures.desktop <<'FIM'
+[Desktop Entry]
+Type=Application
+Name=Gestures
+Name[pt_BR]=Gestos
+Exec=cinnamon-settings gestures
+NoDisplay=true
+Hidden=true
+FIM
+
+LISTA=$(echo $LISTA)
+[ -n "$LISTA" ] || { echo "Doors OS: nenhum aplicativo extra do Cinnamon para tirar"; exit 0; }
+
+# Tirar um app derruba metapacotes como "cinnamon-desktop-environment" (depende do eog e do
+# gedit) e o autoremove levaria o resto junto. Por isso todo pacote que fica vira "manual":
+# só sai o que está na lista (e o que depender só dele).
+# shellcheck disable=SC2046
+apt-mark manual $(dpkg-query -W -f='${db:Status-Status} ${Package}\n' | awk '$1=="installed"{print $2}') >/dev/null
+
+# um por um, simulando antes: se levaria algo do MANTER (ou um doors-*), não tira
+REMOVER=""
+for p in $LISTA; do
+  SIM=$(apt-get -s --no-download purge $REMOVER "$p" 2>/dev/null | awk '$1=="Purg"{print $2}') || { echo "Doors OS: $p fica (apt recusou)"; continue; }
+  LEVA=""
+  for q in $SIM; do
+    case " $(echo $MANTER) " in *" $q "*) LEVA="$LEVA $q" ;; esac
+    case "$q" in doors-*) LEVA="$LEVA $q" ;; esac
+  done
+  if [ -n "$LEVA" ]; then echo "Doors OS: $p fica (levaria:$LEVA)"; else REMOVER="$REMOVER $p"; fi
+done
+
+if [ -n "$REMOVER" ]; then
+  # shellcheck disable=SC2086
+  apt-get -y --no-download purge $REMOVER
+  echo "Doors OS: aplicativos tirados do Cinnamon:$REMOVER"
+fi

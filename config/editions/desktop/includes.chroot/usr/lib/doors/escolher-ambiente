@@ -17,6 +17,15 @@ case "${1:-}" in
   gnome)    REMOVER="$KDE $CIN $XFC lightdm ?name(^lightdm-)"; DM=gdm;     BIN=/usr/sbin/gdm3 ;;
   *) echo "uso: $0 kde|cinnamon|xfce|gnome" >&2; exit 1 ;;
 esac
+# Cinnamon: o Editor de texto do GNOME fica (o gedit sai no enxugar-cinnamon); sem marcar
+# como manual, o autoremove abaixo o levaria junto com o GNOME
+if [ "$1" = cinnamon ]; then
+  for p in gnome-text-editor gnome-terminal gnome-software; do
+    if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+      apt-mark manual "$p" >/dev/null
+    fi
+  done
+fi
 # shellcheck disable=SC2086
 apt-get -y --no-download purge $REMOVER  # offline: nunca baixar nada
 apt-get -y autoremove --purge
@@ -24,6 +33,10 @@ apt-get -y autoremove --purge
 [ "$1" = gnome ] && /usr/lib/doors/enxugar-gnome
 # XFCE: tira do menu os apps que o Doors não quer de fábrica (Ark, Brasero, Evolution, Konsole...)
 [ "$1" = xfce ] && /usr/lib/doors/enxugar-xfce
+# Cinnamon: tira do menu os apps que o Doors não quer (jogos, gedit, Nautilus, Konsole, KMail...)
+[ "$1" = cinnamon ] && /usr/lib/doors/enxugar-cinnamon
+# KDE: tira só os apps que o Doors não quer em nenhum ambiente (Evolution, GIMP, KMail...)
+[ "$1" = kde ] && /usr/lib/doors/enxugar-kde
 echo "$BIN" > /etc/X11/default-display-manager
 ln -sf /usr/lib/systemd/system/$DM.service /etc/systemd/system/display-manager.service
 # sessão padrão do LightDM = o ambiente escolhido

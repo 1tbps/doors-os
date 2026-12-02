@@ -19,9 +19,9 @@ systemd-timesyncd
 # até o assistente ser usado; acl para dar acesso a usuários/grupos do AD
 samba
 acl
-# scanner: multifuncionais de rede sem driver (eSCL/WSD) + programa de digitalizar
+# scanner: multifuncionais de rede sem driver (eSCL/WSD). O "Digitalizador de documentos"
+# (simple-scan) saiu a pedido do usuário (2026-12-02): a impressora grava na pasta do scanner
 sane-airscan
-simple-scan
 # caixas de diálogo dos assistentes (entrar no domínio, pasta do scanner) em qualquer ambiente
 zenity
 pkexec
