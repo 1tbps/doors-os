@@ -1,5 +1,6 @@
 {
  "uuid": "sem-sombra@doors-os",
+ "cinnamon-version": ["6.0", "6.2", "6.4", "6.6", "6.8"],
  "name": "Janelas sem sombra (Doors)",
  "description": "Tira a sombra que o Cinnamon desenha em volta das janelas (deixava rastro ao arrastar com janelas gelatinosas). Menus continuam com sombra.",
  "icon": "doors-logo"
