@@ -320,7 +320,9 @@ fn gtk_tema_pessoal(e: &Estado) -> Result<String, String> {
             let alvo = xf.join(&nome_arq);
             if nome_arq.ends_with(".xpm") || nome_arq == "themerc" {
                 let mut t = fs::read_to_string(&caminho).map_err(|err| err.to_string())?;
-                if let (Some(b), true) = (&borda, nome_arq.ends_with("-active.xpm")) {
+                // peças da janela ativa: -active, e também -prelight/-pressed dos botões
+                let ativa = nome_arq.ends_with(".xpm") && !nome_arq.ends_with("-inactive.xpm");
+                if let (Some(b), true) = (&borda, ativa) {
                     t = tema::recolorir_xpm(&t, b, &e.cor.hex());
                 }
                 if escuro {

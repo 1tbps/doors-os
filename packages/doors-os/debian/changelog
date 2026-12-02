@@ -14,6 +14,12 @@ doors-os (0.5~rc1) trixie; urgency=medium
     (pam_winbind) e a foto vai para o AccountsService. A foto no topo do
     menu Whisker abre o "Meu perfil".
 
+  * doors-artwork: botões das janelas do XFCE em bolinhas coloridas (fechar
+    vermelho, minimizar amarelo, maximizar verde), combinando com os botões
+    redondos do menu. O símbolo (x, -, +) aparece com o mouse em cima; janela
+    sem foco fica com as bolinhas cinza. Arte própria, gerada por
+    branding/gerar-botoes-xfwm4.py.
+
  -- Doors OS Project <noreply@doors-os.invalid>  Mon, 30 Nov 2026 15:40:00 -0300
 
 doors-os (0.4) trixie; urgency=medium

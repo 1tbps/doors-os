@@ -1,3 +1,10 @@
+doors-aparencia (0.3.8) trixie; urgency=medium
+
+  * XFCE: o contorno dos botões da janela com o mouse em cima (ou clicados)
+    também ganha a cor de destaque (antes ficava sempre azul).
+
+ -- Doors OS Project <noreply@doors-os.invalid>  Tue, 01 Dec 2026 21:30:00 -0300
+
 doors-aparencia (0.3.7) trixie; urgency=medium
 
   * Tema: nova opção "Painel e menu escuros" (KDE e XFCE), desligada por
