@@ -79,6 +79,7 @@ lightsoff               Luzes desligadas
 # Leitor de PDF não fica (pedido do usuário, 2026-12-02): PDF abre no Chromium.
 # Imagens: Ristretto (leve, GTK3; o xviewer do Mint não existe no Debian).
 TERMINAL="gnome-terminal xfce4-terminal konsole zutty"
+IMAGENS="ristretto eog loupe"
 EDITOR="gnome-text-editor mousepad gedit"
 INSTALADOR="gnome-software gdebi synaptic"
 
@@ -124,6 +125,8 @@ ficar_um() {
 }
 # shellcheck disable=SC2086
 ficar_um terminal $TERMINAL
+# shellcheck disable=SC2086
+ficar_um "visualizador de imagens" $IMAGENS
 # shellcheck disable=SC2086
 ficar_um "editor de texto" $EDITOR
 # shellcheck disable=SC2086
