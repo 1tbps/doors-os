@@ -44,7 +44,7 @@ gnome-music             Música
 nautilus                Nautilus (o Nemo continua como gerenciador de arquivos)
 gnome-nibbles           Nibbles
 okular                  Okular
-eog                     Olho do GNOME (PDF e imagens abrem no Chromium)
+eog                     Olho do GNOME (imagens abrem no Ristretto)
 aisleriot               Paciência AisleRiot
 pidgin                  Pidgin
 gimp                    GIMP
@@ -76,8 +76,8 @@ lightsoff               Luzes desligadas
 
 # De cada tipo fica UM (o primeiro da lista que estiver instalado), mesmo que esteja no TIRAR:
 # o sistema não pode ficar sem terminal, editor de texto nem um jeito de instalar programas.
-# Leitor de PDF e visualizador de imagens não ficam (pedido do usuário, 2026-12-02):
-# PDF e imagens abrem no Chromium (o chromium.desktop aceita application/pdf e image/*).
+# Leitor de PDF não fica (pedido do usuário, 2026-12-02): PDF abre no Chromium.
+# Imagens: Ristretto (leve, GTK3; o xviewer do Mint não existe no Debian).
 TERMINAL="gnome-terminal xfce4-terminal konsole zutty"
 EDITOR="gnome-text-editor mousepad gedit"
 INSTALADOR="gnome-software gdebi synaptic"
@@ -87,7 +87,7 @@ MANTER="cinnamon cinnamon-common cinnamon-session cinnamon-control-center
 cinnamon-settings-daemon cinnamon-screensaver cinnamon-l10n muffin nemo cjs
 lightdm lightdm-gtk-greeter nm-connection-editor network-manager network-manager-gnome
 blueman system-config-printer pipewire-audio xdg-desktop-portal-gtk xdg-desktop-portal-xapp
-gnome-terminal gnome-text-editor gnome-software gnome-calculator gnome-screenshot
+gnome-terminal gnome-text-editor gnome-software ristretto gnome-calculator gnome-screenshot
 gnome-system-monitor gnome-disk-utility file-roller dolphin imagemagick flameshot timeshift
 calamares chromium evolution-data-server sane-airscan samba winbind zenity pkexec"
 
@@ -130,6 +130,18 @@ ficar_um "editor de texto" $EDITOR
 ficar_um "instalador de programas" $INSTALADOR
 
 esconder cinnamon-settings-gestures.desktop Gestos  # "Gestos": página das Configurações do Cinnamon
+
+# programas padrão no Cinnamon: imagens no Ristretto, PDF no Chromium
+# (arquivo só do Cinnamon: XDG_CURRENT_DESKTOP=X-Cinnamon -> x-cinnamon-mimeapps.list)
+IMG=chromium.desktop
+instalado ristretto && IMG=org.xfce.ristretto.desktop
+[ -f /usr/share/applications/$IMG ] || IMG=chromium.desktop
+mkdir -p /etc/xdg
+{
+  echo "[Default Applications]"
+  echo "application/pdf=chromium.desktop"
+  for t in png jpeg gif webp bmp tiff svg+xml x-icon avif heic; do echo "image/$t=$IMG"; done
+} > /etc/xdg/x-cinnamon-mimeapps.list
 
 LISTA=$(echo $LISTA)
 [ -n "$LISTA" ] || { echo "Doors OS: nenhum aplicativo extra do Cinnamon para tirar"; exit 0; }

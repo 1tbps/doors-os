@@ -17,10 +17,10 @@ case "${1:-}" in
   gnome)    REMOVER="$KDE $CIN $XFC lightdm ?name(^lightdm-)"; DM=gdm;     BIN=/usr/sbin/gdm3 ;;
   *) echo "uso: $0 kde|cinnamon|xfce|gnome" >&2; exit 1 ;;
 esac
-# Cinnamon: o Editor de texto do GNOME fica (o gedit sai no enxugar-cinnamon); sem marcar
-# como manual, o autoremove abaixo o levaria junto com o GNOME
+# Cinnamon: o Editor de texto do GNOME e o Ristretto (imagens, vem do XFCE) ficam (o gedit e o
+# eog saem no enxugar-cinnamon); sem marcar como manual, o autoremove abaixo os levaria
 if [ "$1" = cinnamon ]; then
-  for p in gnome-text-editor gnome-terminal gnome-software; do
+  for p in gnome-text-editor gnome-terminal gnome-software ristretto; do
     if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
       apt-mark manual "$p" >/dev/null
     fi
