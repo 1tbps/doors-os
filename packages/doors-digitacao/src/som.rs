@@ -145,8 +145,8 @@ impl Sons {
         let nome = match e {
             Efeito::Tecla => {
                 let k = self.proxima_tecla.get();
-                self.proxima_tecla.set((k + 1) % 4);
-                ["tecla1", "tecla2", "tecla3", "tecla4"][k]
+                self.proxima_tecla.set((k + 1) % 6);
+                ["tecla1", "tecla2", "tecla3", "tecla4", "tecla5", "tecla6"][k]
             }
             Efeito::Espaco => "espaco",
             Efeito::Erro => "erro",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera os sons do Doors Digitação (teclas, erro, acerto e músicas de fundo).
+"""Gera os sons do Doors Digitação (erro, acertos e músicas de fundo).
 
 Tudo é sintetizado aqui, do zero (sem amostras de terceiros), e liberado em
 domínio público (CC0 1.0). Requer python3-numpy e ffmpeg (com libvorbis).
@@ -355,13 +355,12 @@ def gravar_wav(nome, x):
 
 
 def main():
-    for k, (sem, tom) in enumerate(((11, 1.0), (13, 1.05), (17, 0.95), (19, 1.02))):
-        gravar_wav(f"tecla{k + 1}", tecla(sem, tom))
-    gravar_wav("espaco", espaco())
-    gravar_wav("erro", erro())
-    gravar_wav("palavra", palavra())
-    gravar_wav("vida", vida())
-    gravar_wav("conclusao", conclusao())
+    # as teclas e o espaço vêm de uma gravação de máquina de escrever: sons/cortar-teclas.py
+    # efeitos com volume perto do das teclas (pico ~0,3)
+    gravar_wav("erro", erro() * 0.35)
+    gravar_wav("palavra", palavra() * 0.35)
+    gravar_wav("vida", vida() * 0.35)
+    gravar_wav("conclusao", conclusao() * 0.4)
     gravar_ogg("musica-calma", musica_calma(), 1)
     gravar_ogg("musica-jogo", musica_jogo(), 1)
 

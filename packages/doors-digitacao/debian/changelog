@@ -1,6 +1,7 @@
 doors-digitacao (0.3.0) trixie; urgency=medium
 
-  * Sons de máquina de escrever: tecla (4 variações), espaço, campainha no
+  * Sons de máquina de escrever: tecla (6 toques de uma gravação real de
+    máquina de escrever, volume moderado), espaço, campainha no
     acerto de palavra, campainha + retorno do carro ao concluir; erro e perda
     de vida; música de fundo calma (lições) e animada (jogo). Tudo
     sintetizado do zero (sons/gerar-sons.py), domínio público.
