@@ -1,11 +1,24 @@
-# Doors OS (Cinnamon): Print Screen abre o Flameshot (capturar, anotar, desfocar, copiar)
+# Doors OS (Cinnamon): Print Screen abre o Spectacle, como no KDE:
+# Print = área/região, Alt+Print = janela ativa, Shift+Print = tela inteira
 [org/cinnamon/desktop/keybindings/media-keys]
 screenshot=@as []
+window-screenshot=@as []
+area-screenshot=@as []
 
 [org/cinnamon/desktop/keybindings]
-custom-list=['doors-flameshot']
+custom-list=['doors-spectacle', 'doors-spectacle-janela', 'doors-spectacle-tela']
 
-[org/cinnamon/desktop/keybindings/custom-keybindings/doors-flameshot]
-name='Flameshot'
-command='flameshot gui'
+[org/cinnamon/desktop/keybindings/custom-keybindings/doors-spectacle]
+name='Captura de tela (Spectacle)'
+command='spectacle'
 binding=['Print']
+
+[org/cinnamon/desktop/keybindings/custom-keybindings/doors-spectacle-janela]
+name='Captura da janela (Spectacle)'
+command='spectacle -a'
+binding=['<Alt>Print']
+
+[org/cinnamon/desktop/keybindings/custom-keybindings/doors-spectacle-tela]
+name='Captura da tela inteira (Spectacle)'
+command='spectacle -f'
+binding=['<Shift>Print']

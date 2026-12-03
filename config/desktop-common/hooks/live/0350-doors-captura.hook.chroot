@@ -1,8 +1,15 @@
 #!/bin/sh
-# XFCE: tecla Print Screen abre o Flameshot (capturar, anotar, desfocar, copiar).
-# Alt+Print e Shift+Print continuam com o capturador do XFCE.
+# XFCE: tecla Print Screen abre o Spectacle (o mesmo capturador do KDE, GNOME e Cinnamon):
+# Print = área/região, Alt+Print = janela ativa, Shift+Print = tela inteira.
+# Troca os comandos do xfce4-screenshooter nos atalhos padrão do XFCE (o que sobrar,
+# como Ctrl+Print, também abre o Spectacle: o xfce4-screenshooter sai no enxugar-xfce).
 set -e
 F=/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-keyboard-shortcuts.xml
-[ -f "$F" ] && [ -x /usr/bin/flameshot ] || exit 0
-sed -i 's#<property name="Print" type="string" value="xfce4-screenshooter"/>#<property name="Print" type="string" value="flameshot gui"/>#' "$F"
-grep -q 'name="Print" type="string" value="flameshot gui"' "$F"
+[ -f "$F" ] && [ -x /usr/bin/spectacle ] || exit 0
+sed -i -E \
+  -e 's#(<property name="Print" type="string" value=")[^"]*"#\1spectacle"#' \
+  -e 's#(<property name="&lt;Alt&gt;Print" type="string" value=")[^"]*"#\1spectacle -a"#' \
+  -e 's#(<property name="&lt;Shift&gt;Print" type="string" value=")[^"]*"#\1spectacle -f"#' \
+  -e 's#value="xfce4-screenshooter[^"]*"#value="spectacle"#g' \
+  "$F"
+grep -q 'name="Print" type="string" value="spectacle"' "$F"

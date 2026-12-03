@@ -14,17 +14,30 @@ unfocused-shadow={'horizontalOffset': 0, 'verticalOffset': 0, 'blurOffset': 0, '
 # sem a entrada "Rounded Corners Settings" no menu do botão direito da área de trabalho
 enable-preferences-entry=false
 
-# Print Screen abre o Flameshot (no lugar da captura do GNOME)
+# Print Screen abre o Spectacle (no lugar da captura do GNOME), como no KDE:
+# Print = área/região, Alt+Print = janela ativa, Shift+Print = tela inteira
 [org/gnome/shell/keybindings]
 show-screenshot-ui=@as []
+screenshot=@as []
+screenshot-window=@as []
 
 [org/gnome/settings-daemon/plugins/media-keys]
-custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/doors-flameshot/']
+custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/doors-spectacle/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/doors-spectacle-janela/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/doors-spectacle-tela/']
 
-[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/doors-flameshot]
-name='Flameshot'
-command='flameshot gui'
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/doors-spectacle]
+name='Captura de tela (Spectacle)'
+command='spectacle'
 binding='Print'
+
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/doors-spectacle-janela]
+name='Captura da janela (Spectacle)'
+command='spectacle -a'
+binding='<Alt>Print'
+
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/doors-spectacle-tela]
+name='Captura da tela inteira (Spectacle)'
+command='spectacle -f'
+binding='<Shift>Print'
 
 # Grade de aplicativos: as pastas padrão do GNOME (Sistema e Utilitários, mesmas listas do
 # gnome-shell 48), com os assistentes "Entrar no domínio" e "Pasta do scanner" no começo de Sistema
