@@ -36,15 +36,17 @@ shotwell                Shotwell (fica o Ristretto)
 transmission-gtk        Transmission
 transmission-qt         Transmission (Qt)
 lightsoff               Luzes desligadas
+flameshot               Flameshot (fica o Spectacle)
+xfce4-screenshooter     Captura de tela do XFCE (fica o Spectacle)
 "
 
 # o que NÃO pode sair junto (se tirar um pacote levaria um destes, ele fica)
 MANTER="sstp-client network-manager-sstp network-manager-sstp-gnome
 xfce4 xfce4-session xfwm4 xfdesktop4 xfce4-panel xfce4-settings xfconf thunar
 xfce4-terminal xfce4-pulseaudio-plugin xfce4-whiskermenu-plugin xfce4-notifyd
-xfce4-power-manager xfce4-screenshooter mousepad ristretto parole lightdm
+xfce4-power-manager mousepad ristretto parole lightdm
 lightdm-gtk-greeter network-manager-gnome system-config-printer pipewire-audio
-dolphin imagemagick flameshot timeshift calamares chromium
+dolphin imagemagick spectacle timeshift chromium
 evolution-data-server sane-airscan samba winbind"
 
 instalado() { dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }

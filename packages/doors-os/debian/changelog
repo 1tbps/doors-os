@@ -1,3 +1,17 @@
+doors-os (0.5~rc2) trixie; urgency=medium
+
+  * Captura de tela: Spectacle no lugar do Flameshot nos 4 ambientes (o
+    Flameshot sai da ISO). Print = área, Alt+Print = janela ativa,
+    Shift+Print = tela inteira, como no KDE. doors-gnome-settings e
+    doors-cinnamon-settings trocam os atalhos; no XFCE o hook 0350 troca os
+    atalhos do xfce4-screenshooter, que sai no enxugar-xfce (no Cinnamon sai
+    o gnome-screenshot).
+  * Instalador: o Calamares ("Sistema de Instalação") sai do sistema
+    instalado nos 4 ambientes (módulo packages do Calamares). Só esconder o
+    atalho não bastava. A live continua com o instalador.
+
+ -- Doors OS Project <noreply@doors-os.invalid>  Thu, 03 Dec 2026 09:00:00 -0300
+
 doors-os (0.5~rc1) trixie; urgency=medium
 
   * doors-gnome-settings: grade de aplicativos do GNOME sempre em ordem

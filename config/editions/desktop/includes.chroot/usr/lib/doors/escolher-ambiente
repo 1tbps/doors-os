@@ -37,13 +37,8 @@ apt-get -y autoremove --purge
 [ "$1" = cinnamon ] && /usr/lib/doors/enxugar-cinnamon
 # KDE: tira do menu os apps que o Doors não quer (KMail, Akregator, Nautilus, KWrite...)
 [ "$1" = kde ] && /usr/lib/doors/enxugar-kde
-# Instalador (Calamares) não serve no sistema instalado: "Sistema de instalação" e "Instalar
-# Doors OS" somem do menu (só no instalado: este script roda no chroot do Calamares).
-mkdir -p /usr/local/share/applications
-for d in calamares.desktop calamares-install-debian.desktop; do
-  printf '[Desktop Entry]\nType=Application\nName=Calamares\nExec=true\nNoDisplay=true\nHidden=true\n' \
-    > /usr/local/share/applications/$d
-done
+# Instalador (Calamares): sai do sistema instalado no módulo "packages" do Calamares, que roda
+# depois deste script (lista de remoção no /etc/calamares/modules/packages.conf, hook 0200).
 echo "$BIN" > /etc/X11/default-display-manager
 ln -sf /usr/lib/systemd/system/$DM.service /etc/systemd/system/display-manager.service
 # sessão padrão do LightDM = o ambiente escolhido

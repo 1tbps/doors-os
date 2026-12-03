@@ -1,5 +1,5 @@
 # Doors OS — comum a todas as edições gráficas
-# instalador
+# instalador (só na live: escolher-ambiente tira o Calamares do sistema instalado)
 calamares
 calamares-settings-debian
 # idioma
@@ -18,8 +18,8 @@ spice-vdagent
 qemu-guest-agent
 # detecção de placa NVIDIA (software de terceiros)
 pciutils
-# capturador de tela (Print Screen no GNOME, Cinnamon e XFCE; no KDE fica o Spectacle)
-flameshot
+# capturador de tela: Spectacle na tecla Print Screen nos 4 ambientes (no lugar do Flameshot)
+spectacle
 # cópias do sistema (como no Linux Mint): desfazer atualização/configuração que quebrou o sistema
 timeshift
 # informações do sistema no terminal, com o logo do Doors (config em doors-artwork)

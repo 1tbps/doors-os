@@ -11,6 +11,14 @@ if [ -f "$F" ]; then
 fi
 gtk-update-icon-cache -q /usr/share/icons/hicolor 2>/dev/null || true
 systemctl enable doors-live-setup.service
+# Sistema instalado sem o instalador: o módulo "packages" do Debian já tira o
+# calamares-settings-debian; o Doors tira também o calamares ("Sistema de Instalação" ficava no
+# menu dos 4 ambientes). A live continua com o instalador.
+P=/etc/calamares/modules/packages.conf
+if ! grep -q "^      - 'calamares'$" "$P"; then
+  sed -i "s/^\(      - 'calamares-settings-debian'\)$/\1\n      - 'calamares'/" "$P"
+fi
+grep -q "^      - 'calamares'$" "$P"
 # Bug do Debian: add-calamares-desktop-icon não usa aspas em $DESKTOP ("Área de trabalho" vira 3 pastas)
 # e usa ~/Desktop fixo para marcar confiança no XFCE. Corrigir no pacote da live.
 H=/usr/bin/add-calamares-desktop-icon

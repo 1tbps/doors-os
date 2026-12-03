@@ -42,6 +42,7 @@ shotwell                Shotwell (fica o Visualizador de imagens)
 transmission-gtk        Transmission
 transmission-qt         Transmission (Qt)
 lightsoff               Luzes desligadas
+flameshot               Flameshot (fica o Spectacle)
 "
 
 # o que NÃO pode sair junto (se tirar um pacote levaria um destes, ele fica)
@@ -49,7 +50,7 @@ MANTER="sstp-client network-manager-sstp network-manager-sstp-gnome
 gnome-shell gnome-session gdm3 gnome-control-center nautilus gnome-calculator
 gnome-calendar gnome-text-editor gnome-terminal gnome-console gnome-system-monitor
 gnome-disk-utility baobab gnome-tweaks gnome-online-accounts system-config-printer
-network-manager-gnome im-config dolphin imagemagick loupe eog flameshot timeshift
+network-manager-gnome im-config dolphin imagemagick loupe eog spectacle timeshift
 calamares chromium evolution-data-server sane-airscan samba winbind"
 
 instalado() { dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }
