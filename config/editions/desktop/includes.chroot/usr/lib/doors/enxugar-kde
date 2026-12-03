@@ -50,7 +50,6 @@ sweeper                 Sweeper
 kfind                   KFind (o Dolphin já procura arquivos)
 khelpcenter             Central de ajuda
 plasma-welcome          Central de boas-vindas do KDE
-kdeconnect              KDE Connect
 kwrite                  KWrite (fica o Kate)
 partitionmanager        Gerenciador de partições do KDE
 "
@@ -59,7 +58,7 @@ partitionmanager        Gerenciador de partições do KDE
 MANTER="sstp-client network-manager-sstp network-manager-sstp-gnome
 plasma-desktop plasma-workspace kwin-x11 kwin-wayland sddm systemsettings dolphin
 konsole kate okular gwenview spectacle ark kwalletmanager-common kwalletd6 kwallet6
-plasma-nm plasma-pa powerdevil kscreen bluedevil system-config-printer print-manager
+plasma-nm plasma-pa kdeconnect powerdevil kscreen bluedevil system-config-printer print-manager
 pipewire-audio imagemagick flameshot timeshift calamares chromium evolution-data-server
 sane-airscan samba winbind zenity pkexec"
 
