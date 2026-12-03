@@ -35,7 +35,7 @@ apt-get -y autoremove --purge
 [ "$1" = xfce ] && /usr/lib/doors/enxugar-xfce
 # Cinnamon: tira do menu os apps que o Doors não quer (jogos, gedit, Nautilus, Konsole, KMail...)
 [ "$1" = cinnamon ] && /usr/lib/doors/enxugar-cinnamon
-# KDE: tira só os apps que o Doors não quer em nenhum ambiente (Evolution, GIMP, KMail...)
+# KDE: tira do menu os apps que o Doors não quer (KMail, Akregator, Nautilus, KWrite...)
 [ "$1" = kde ] && /usr/lib/doors/enxugar-kde
 # Instalador (Calamares) não serve no sistema instalado: "Sistema de instalação" e "Instalar
 # Doors OS" somem do menu (só no instalado: este script roda no chroot do Calamares).

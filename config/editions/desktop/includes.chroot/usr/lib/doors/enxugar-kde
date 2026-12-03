@@ -1,7 +1,9 @@
 #!/bin/sh
 # Doors OS — roda no sistema INSTALADO com KDE (chamado por escolher-ambiente kde).
 # Tira os aplicativos que o Doors não quer em nenhum ambiente (pedido do usuário,
-# 2026-12-02: "pode tirar de todos ambientes"). O resto do KDE fica como está.
+# 2026-12-02: "pode tirar de todos ambientes") e os que sobram no KDE: repetidos
+# (outro terminal, outro gerenciador de arquivos, outro compactador), restos do GNOME,
+# a suíte de e-mail/agenda do KDE (o KMail já sai) e utilitários pouco usados.
 # Também pode ser rodado à mão, como root, num KDE já instalado.
 set -euf
 export DEBIAN_FRONTEND=noninteractive
@@ -27,12 +29,36 @@ totem                   Vídeos
 totem-plugins           Vídeos (complementos)
 lightsoff               Luzes desligadas
 kde-config-tablet       Mesa digitalizadora
+akregator               Akregator (notícias RSS)
+korganizer              KOrganizer (agenda; o KMail já sai)
+kaddressbook            KAddressBook (contatos)
+pim-data-exporter       Exportador de dados PIM
+pim-sieve-editor        Editor Sieve
+kdepim-themeeditors     Editores de tema do KMail e dos contatos
+gnome-music             Música (do GNOME)
+juk                     JuK (música)
+file-roller             Compactador do GNOME (fica o Ark)
+nautilus                Arquivos do GNOME (fica o Dolphin)
+xfce4-terminal          Terminal do XFCE (fica o Konsole)
+zutty                   Zutty (fica o Konsole)
+seahorse                Senhas e chaves (do GNOME)
+kmag                    KMag (lupa)
+kmousetool              KMouseTool
+kmouth                  KMouth
+kontrast                Kontrast
+sweeper                 Sweeper
+kfind                   KFind (o Dolphin já procura arquivos)
+khelpcenter             Central de ajuda
+plasma-welcome          Central de boas-vindas do KDE
+kdeconnect              KDE Connect
+kwrite                  KWrite (fica o Kate)
+partitionmanager        Gerenciador de partições do KDE
 "
 
 # o que NÃO pode sair junto (se tirar um pacote levaria um destes, ele fica)
 MANTER="sstp-client network-manager-sstp network-manager-sstp-gnome
 plasma-desktop plasma-workspace kwin-x11 kwin-wayland sddm systemsettings dolphin
-konsole kate kwrite okular gwenview spectacle ark kwalletmanager-common kwalletd6 kwallet6
+konsole kate okular gwenview spectacle ark kwalletmanager-common kwalletd6 kwallet6
 plasma-nm plasma-pa powerdevil kscreen bluedevil system-config-printer print-manager
 pipewire-audio imagemagick flameshot timeshift calamares chromium evolution-data-server
 sane-airscan samba winbind zenity pkexec"
@@ -50,6 +76,11 @@ esconder() {  # esconder <arquivo.desktop> <nome>
 }
 esconder conky.desktop Conky
 esconder cinnamon-wacom-panel.desktop "Mesa digitalizadora"
+# - ImageMagick e Vim: o programa fica (o Doors usa o ImageMagick), só some do menu
+# - Processos travados: faz parte do plasma-workspace, não pode sair
+esconder display-im7.q16.desktop ImageMagick
+esconder vim.desktop Vim
+esconder org.kde.drkonqi.coredump.gui.desktop "Processos travados"
 
 PACOTES=$(printf '%s\n' "$TIRAR" | awk 'NF{print $1}')
 LISTA=""
