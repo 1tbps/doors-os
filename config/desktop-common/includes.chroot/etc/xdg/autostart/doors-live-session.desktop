@@ -5,3 +5,4 @@ Exec=/usr/lib/doors/live-session-setup
 NoDisplay=true
 X-GNOME-Autostart-Phase=Initialization
 X-KDE-autostart-phase=1
+Name[pt_BR]=Preparar a sessão live do Doors OS

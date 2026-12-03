@@ -1,3 +1,43 @@
+doors-os (0.5~rc1) trixie; urgency=medium
+
+  * doors-gnome-settings: grade de aplicativos do GNOME sempre em ordem
+    alfabética (extensão ordem-alfabetica@doors-os, ligada por padrão).
+    Aplicativos e pastas juntos, sem espaços vazios; reordena sozinha quando
+    um app é instalado ou removido e desfaz ícone arrastado para fora de
+    ordem. O conteúdo das pastas também fica em ordem (Entrar no domínio e
+    Pasta do scanner continuam no começo de Sistema). Uma fileira a mais de
+    ícones por tela (32 em vez de 24 numa tela larga), para usar menos telas.
+  * doors-xfce-settings: novo "Meu perfil" (doors-perfil) no menu e nas
+    Configurações do XFCE. O usuário troca a própria foto (aparece no menu,
+    na tela de login e na de bloqueio) e a própria senha. Funciona com
+    usuário do domínio: a senha é trocada no servidor do AD pelo passwd
+    (pam_winbind) e a foto vai para o AccountsService. A foto no topo do
+    menu Whisker abre o "Meu perfil".
+
+  * doors-artwork: botões das janelas do XFCE em bolinhas coloridas (fechar
+    vermelho, minimizar amarelo, maximizar verde), combinando com os botões
+    redondos do menu. O símbolo (x, -, +) aparece com o mouse em cima; janela
+    sem foco fica com as bolinhas cinza. Arte própria, gerada por
+    branding/gerar-botoes-xfwm4.py.
+
+  * doors-cinnamon-settings: Menu (Doors) todo em português. As opções que
+    só existem no menu novo do Cinnamon 6.6 (barra lateral, foto do usuário,
+    posição da busca e dos botões do sistema...) apareciam em inglês nas
+    configurações do menu; agora o pacote traz a tradução pt_BR do menu
+    (menu-doors@doors-os.mo).
+
+  * doors-cinnamon-settings: painel em cada monitor. Com dois monitores, o
+    segundo ficava sem painel (o Cinnamon não tem "copiar painel"). A nova
+    extensão painel-por-monitor@doors-os (ligada por padrão) cria, no
+    monitor que não tem painel, um igual ao do principal: mesma posição e
+    altura, menu, lista de janelas (só as janelas daquele monitor), relógio
+    e mostrar a área de trabalho. Bandeja, rede, som e bateria ficam só no
+    principal. Vale ao entrar na sessão e ao ligar um monitor; ao desligar,
+    o Cinnamon esconde o painel e o mostra de novo quando o monitor volta.
+    Painel apagado pelo usuário não é recriado.
+
+ -- Doors OS Project <noreply@doors-os.invalid>  Mon, 30 Nov 2026 15:40:00 -0300
+
 doors-os (0.4) trixie; urgency=medium
 
   * Doors OS 0.4: versão final. Mesmo conteúdo da 0.4~rc3, testada nos 4

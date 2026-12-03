@@ -1,0 +1,7 @@
+{
+  "uuid": "ordem-alfabetica@doors-os",
+  "name": "Aplicativos em ordem alfabética (Doors)",
+  "description": "Mantém a grade de aplicativos e as pastas em ordem alfabética, sem espaços vazios, e põe mais ícones em cada tela.",
+  "shell-version": ["46", "47", "48"],
+  "url": "https://github.com/1tbps/doors-os"
+}

@@ -28,7 +28,8 @@ binding='Print'
 
 # Grade de aplicativos: as pastas padrão do GNOME (Sistema e Utilitários, mesmas listas do
 # gnome-shell 48), com os assistentes "Entrar no domínio" e "Pasta do scanner" no começo de Sistema
-# (a pasta segue a ordem da lista; 9 por página).
+# (9 por página). A extensão ordem-alfabetica@doors-os põe o resto de cada pasta em ordem
+# alfabética, e a grade toda (apps e pastas) também.
 # Com folder-children definido o GNOME não recria as pastas no primeiro login.
 [org/gnome/desktop/app-folders]
 folder-children=['System', 'Utilities']

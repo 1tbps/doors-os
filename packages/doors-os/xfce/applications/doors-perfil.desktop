@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Meu perfil
+Comment=Trocar a sua foto e a sua senha (também para usuário do domínio)
+Exec=/usr/bin/doors-perfil
+Terminal=false
+Icon=avatar-default
+Categories=Settings;DesktopSettings;X-XFCE-SettingsDialog;X-XFCE-PersonalSettings;
+Keywords=perfil;usuário;usuario;foto;avatar;senha;password;conta;
+OnlyShowIn=XFCE;

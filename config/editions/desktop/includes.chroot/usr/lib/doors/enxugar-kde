@@ -1,0 +1,112 @@
+#!/bin/sh
+# Doors OS — roda no sistema INSTALADO com KDE (chamado por escolher-ambiente kde).
+# Tira os aplicativos que o Doors não quer em nenhum ambiente (pedido do usuário,
+# 2026-12-02: "pode tirar de todos ambientes") e os que sobram no KDE: repetidos
+# (outro terminal, outro gerenciador de arquivos, outro compactador), restos do GNOME,
+# a suíte de e-mail/agenda do KDE (o KMail já sai) e utilitários pouco usados.
+# Também pode ser rodado à mão, como root, num KDE já instalado.
+set -euf
+export DEBIAN_FRONTEND=noninteractive
+
+# aplicativos a tirar (pacote -> nome no menu)
+TIRAR="
+malcontent-gui          Controle parental
+simple-scan             Digitalizador de documentos
+gnome-connections       Conexões (área de trabalho remota; a rede continua no ícone do painel)
+evolution               Evolution
+evolution-plugins       Evolution (complementos)
+evolution-plugin-bogofilter  Evolution
+evolution-plugin-pstimport   Evolution
+gnome-sound-recorder    Gravador de som
+kmail                   KMail
+konqueror               Konqueror
+kwalletmanager          KWalletManager (as senhas continuam guardadas na carteira)
+gimp                    GIMP
+shotwell                Shotwell (fica o Gwenview)
+transmission-gtk        Transmission
+transmission-qt         Transmission (Qt)
+totem                   Vídeos
+totem-plugins           Vídeos (complementos)
+lightsoff               Luzes desligadas
+kde-config-tablet       Mesa digitalizadora
+akregator               Akregator (notícias RSS)
+korganizer              KOrganizer (agenda; o KMail já sai)
+kaddressbook            KAddressBook (contatos)
+pim-data-exporter       Exportador de dados PIM
+pim-sieve-editor        Editor Sieve
+kdepim-themeeditors     Editores de tema do KMail e dos contatos
+gnome-music             Música (do GNOME)
+juk                     JuK (música)
+file-roller             Compactador do GNOME (fica o Ark)
+nautilus                Arquivos do GNOME (fica o Dolphin)
+xfce4-terminal          Terminal do XFCE (fica o Konsole)
+zutty                   Zutty (fica o Konsole)
+seahorse                Senhas e chaves (do GNOME)
+kmag                    KMag (lupa)
+kmousetool              KMouseTool
+kmouth                  KMouth
+kontrast                Kontrast
+sweeper                 Sweeper
+kfind                   KFind (o Dolphin já procura arquivos)
+khelpcenter             Central de ajuda
+plasma-welcome          Central de boas-vindas do KDE
+kwrite                  KWrite (fica o Kate)
+partitionmanager        Gerenciador de partições do KDE
+"
+
+# o que NÃO pode sair junto (se tirar um pacote levaria um destes, ele fica)
+MANTER="sstp-client network-manager-sstp network-manager-sstp-gnome
+plasma-desktop plasma-workspace kwin-x11 kwin-wayland sddm systemsettings dolphin
+konsole kate okular gwenview spectacle ark kwalletmanager-common kwalletd6 kwallet6
+plasma-nm plasma-pa kdeconnect powerdevil kscreen bluedevil system-config-printer print-manager
+pipewire-audio imagemagick flameshot timeshift calamares chromium evolution-data-server
+sane-airscan samba winbind zenity pkexec"
+
+instalado() { dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }
+
+# Atalhos que não são programas e que o Doors não quer no menu: o pacote não pode sair,
+# só o atalho some (cópia escondida em /usr/local/share/applications, que tem prioridade).
+# - Conky: o conky desenha o Nome e o IP no papel de parede (doors-*-settings depende dele)
+# - Mesa digitalizadora: página de configurações da Wacom (pedido do usuário, 2026-12-02)
+esconder() {  # esconder <arquivo.desktop> <nome>
+  mkdir -p /usr/local/share/applications
+  printf '[Desktop Entry]\nType=Application\nName=%s\nExec=true\nNoDisplay=true\nHidden=true\n' "$2" \
+    > "/usr/local/share/applications/$1"
+}
+esconder conky.desktop Conky
+esconder cinnamon-wacom-panel.desktop "Mesa digitalizadora"
+# - ImageMagick e Vim: o programa fica (o Doors usa o ImageMagick), só some do menu
+# - Processos travados: faz parte do plasma-workspace, não pode sair
+esconder display-im7.q16.desktop ImageMagick
+esconder vim.desktop Vim
+esconder org.kde.drkonqi.coredump.gui.desktop "Processos travados"
+
+PACOTES=$(printf '%s\n' "$TIRAR" | awk 'NF{print $1}')
+LISTA=""
+for p in $PACOTES; do instalado "$p" && LISTA="$LISTA $p"; done
+
+[ -n "$LISTA" ] || { echo "Doors OS: nenhum aplicativo extra do KDE para tirar"; exit 0; }
+
+# Tirar um app derruba metapacotes como "kde-standard" (depende do kmail) e o
+# autoremove levaria o resto junto. Por isso todo pacote que fica vira "manual":
+# só sai o que está na lista (e o que depender só dele).
+# shellcheck disable=SC2046
+apt-mark manual $(dpkg-query -W -f='${db:Status-Status} ${Package}\n' | awk '$1=="installed"{print $2}') >/dev/null
+
+# um por um, simulando antes: se levaria algo do MANTER (ou um doors-*), não tira
+REMOVER=""
+for p in $LISTA; do
+  SIM=$(apt-get -s --no-download purge $REMOVER "$p" 2>/dev/null | awk '$1=="Purg"{print $2}') || { echo "Doors OS: $p fica (apt recusou)"; continue; }
+  LEVA=""
+  for q in $SIM; do
+    case " $(echo $MANTER) " in *" $q "*) LEVA="$LEVA $q" ;; esac
+    case "$q" in doors-*) LEVA="$LEVA $q" ;; esac
+  done
+  if [ -n "$LEVA" ]; then echo "Doors OS: $p fica (levaria:$LEVA)"; else REMOVER="$REMOVER $p"; fi
+done
+
+if [ -n "$REMOVER" ]; then
+  # shellcheck disable=SC2086
+  apt-get -y --no-download purge $REMOVER
+  echo "Doors OS: aplicativos tirados do KDE:$REMOVER"
+fi

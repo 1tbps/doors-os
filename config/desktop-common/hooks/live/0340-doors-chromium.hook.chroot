@@ -13,3 +13,6 @@ d.setdefault("browser", {})["custom_chrome_frame"] = False
 json.dump(d, open(p, "w"), indent=2, ensure_ascii=False)
 PY
 grep -q '"custom_chrome_frame": false' "$P"
+# no menu, só "Chromium" (sem "Navegador de Internet"); o apt.conf.d refaz após cada atualização
+/usr/lib/doors/chromium-nome
+! awk '/^\[/{s++} s==1 && /^Name\[/{f=1} END{exit !f}' /usr/share/applications/chromium.desktop

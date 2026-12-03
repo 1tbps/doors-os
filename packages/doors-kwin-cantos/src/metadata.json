@@ -12,10 +12,12 @@
         ],
         "Category": "Appearance",
         "Description": "An effect that shapes/rounds corners of windows with adjusted outlines and shadows.",
+        "Description[pt_BR]": "Arredonda os cantos das janelas, com contorno e sombra ajustáveis.",
         "Description[ru]": "Эффект, который формирует/скругляет углы окон с помощью настроенных контуров и теней.",
         "EnabledByDefault": true,
         "License": "GPL",
         "Name": "Rounded Corners (formerly ShapeCorners)",
+        "Name[pt_BR]": "Cantos arredondados",
         "Name[ru]": "Закругленные углы",
         "ServiceTypes": [
             "KWin/Effect"

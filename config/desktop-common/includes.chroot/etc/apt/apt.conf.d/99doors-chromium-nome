@@ -1,0 +1,2 @@
+// Doors OS: o Chromium aparece no menu só como "Chromium" (ver /usr/lib/doors/chromium-nome)
+DPkg::Post-Invoke { "[ -x /usr/lib/doors/chromium-nome ] && /usr/lib/doors/chromium-nome || true"; };

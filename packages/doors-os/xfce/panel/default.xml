@@ -49,6 +49,9 @@
       <property name="button-icon" type="string" value="doors-logo"/>
       <property name="show-button-title" type="bool" value="true"/>
       <property name="show-button-icon" type="bool" value="true"/>
+      <!-- foto/nome no topo do menu abrem o "Meu perfil" (o padrão do Whisker é o mugshot) -->
+      <property name="command-profile" type="string" value="doors-perfil"/>
+      <property name="show-command-profile" type="bool" value="true"/>
       <property name="favorites" type="array">
         <value type="string" value="xfce4-web-browser.desktop"/>
         <value type="string" value="xfce4-file-manager.desktop"/>

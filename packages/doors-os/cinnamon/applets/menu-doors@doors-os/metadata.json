@@ -1,5 +1,6 @@
 {
  "uuid": "menu-doors@doors-os",
+ "cinnamon-version": ["6.0", "6.2", "6.4", "6.6", "6.8"],
  "name": "Menu (Doors)",
  "description": "Menu do Doors OS: o menu novo do Cinnamon 6.6 (barra lateral com usuário, pastas e favoritos)",
  "icon": "doors-logo",

@@ -2439,6 +2439,15 @@ class CinnamonMenuApplet extends Applet.TextIconApplet {
 
         let user = AccountsService.UserManager.get_default().get_user(GLib.get_user_name());
         this.userIcon = new UserWidget.UserWidget(user, Clutter.Orientation.VERTICAL, false);
+        // Doors OS: no Cinnamon 6.4 o UserWidget põe a foto sem "x_fill: false" (o 6.6 já põe)
+        // e ela estica até a largura do nome embaixo: o círculo virava oval.
+        if (this.userIcon._avatar) {
+            try {
+                this.userIcon.child_set(this.userIcon._avatar, { x_fill: false, x_align: St.Align.MIDDLE });
+            } catch (e) {
+                global.logError(e);
+            }
+        }
         this.userIcon.set_reactive(true);
         this.userIcon.connect('button-press-event', () => {
             this.menu.toggle();

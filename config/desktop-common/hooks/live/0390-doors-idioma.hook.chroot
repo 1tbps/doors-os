@@ -1,0 +1,50 @@
+#!/bin/sh
+# Tudo em português: instala os pacotes de tradução (pt-BR) que existirem para os programas que
+# estão no sistema. Alguns programas trazem a tradução num pacote separado que nenhum task-*
+# puxa (ex.: <programa>-l10n-pt-br, <programa>-l10n); sem ele o programa abre em inglês.
+# Só instala nome que existe no repositório (apt-cache), então o hook não quebra o build
+# quando um pacote some ou muda de nome numa versão nova do Debian.
+set -e
+export DEBIAN_FRONTEND=noninteractive
+
+TODOS=$(mktemp); INST=$(mktemp)
+trap 'rm -f "$TODOS" "$INST"' EXIT
+apt-cache pkgnames | sort -u > "$TODOS"
+dpkg-query -W -f='${db:Status-Status} ${Package}\n' | awk '$1=="installed"{print $2}' | sort -u > "$INST"
+existe() { grep -qxF "$1" "$TODOS"; }
+instalado() { grep -qxF "$1" "$INST"; }
+
+# 1) tradução separada de cada programa instalado (só os nomes que existem e não estão instalados)
+QUERO=$(awk '{print $1"-l10n-pt-br"; print $1"-l10n-ptbr"; print $1"-l10n"; print $1"-i18n"; print $1"-help-pt-br"}' "$INST" |
+        sort -u | comm -12 - "$TODOS" | comm -23 - "$INST" | tr '\n' ' ')
+# 2) tarefas de idioma do Debian: o que elas recomendam (dicionários, manuais, tradução do KDE...),
+#    menos LibreOffice/Firefox/Thunderbird, que o Doors não instala (0330-doors-aplicativos)
+for task in task-brazilian-portuguese task-brazilian-portuguese-desktop \
+            task-brazilian-portuguese-kde-desktop task-brazilian-portuguese-gnome-desktop \
+            task-brazilian-portuguese-cinnamon-desktop task-brazilian-portuguese-xfce-desktop; do
+  existe "$task" || continue
+  for t in $(apt-cache depends --no-pre-depends --recommends --depends "$task" 2>/dev/null |
+             awk '$1 ~ /^(Depends|Recommends):$/ && $2 !~ /^</ {print $2}' |
+             grep -Ev '^(libreoffice|firefox|thunderbird)'); do
+    existe "$t" && ! instalado "$t" && QUERO="$QUERO $t"
+  done
+done
+# 3) corretor ortográfico e manuais em português (caso a tarefa não traga)
+for t in hunspell-pt-br hyphen-pt-br manpages-pt-br; do
+  existe "$t" && ! instalado "$t" && QUERO="$QUERO $t"
+done
+
+if [ -n "$QUERO" ]; then
+  # só pacote de verdade (não virtual) e nada que traga LibreOffice/Firefox/Thunderbird de volta
+  # shellcheck disable=SC2086
+  QUERO=$(for t in $(printf '%s\n' $QUERO | sort -u | grep -Ev '^(libreoffice|firefox|thunderbird)'); do
+            apt-cache show "$t" >/dev/null 2>&1 && echo "$t"; done)
+  echo "Doors OS: instalando traduções:" $QUERO
+  # shellcheck disable=SC2086
+  [ -z "$QUERO" ] || apt-get -y install --no-install-recommends $QUERO
+fi
+
+# nada de LibreOffice/Firefox de volta por causa de uma tradução
+if dpkg -l | grep -E '^ii +(libreoffice|firefox)'; then
+  echo "Doors OS: uma tradução trouxe LibreOffice/Firefox de volta" >&2; exit 1
+fi

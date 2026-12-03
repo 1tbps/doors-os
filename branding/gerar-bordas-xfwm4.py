@@ -133,6 +133,7 @@ for estado, borda in CORES.items():
             png(nome, linhas, ALFA)
 for arq in sorted(glob.glob(os.path.join(X, "*.xpm"))):
     nome = os.path.basename(arq)
-    if not nome.startswith(("top-", "bottom", "left-", "right-", "title-")):
+    # close/hide/maximize são as bolinhas do gerar-botoes-xfwm4.py (já com o topo certo)
+    if not nome.startswith(("top-", "bottom", "left-", "right-", "title-", "close-", "hide-", "maximize-")):
         topo_dos_botoes(arq, CORES["inactive" if "inactive" in nome else "active"])
 print("bordas do xfwm4 geradas")

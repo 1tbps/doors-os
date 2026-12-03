@@ -17,9 +17,33 @@ case "${1:-}" in
   gnome)    REMOVER="$KDE $CIN $XFC lightdm ?name(^lightdm-)"; DM=gdm;     BIN=/usr/sbin/gdm3 ;;
   *) echo "uso: $0 kde|cinnamon|xfce|gnome" >&2; exit 1 ;;
 esac
+# Cinnamon: o Editor de texto do GNOME e o Ristretto (imagens, vem do XFCE) ficam (o gedit e o
+# eog saem no enxugar-cinnamon); sem marcar como manual, o autoremove abaixo os levaria
+if [ "$1" = cinnamon ]; then
+  for p in gnome-text-editor gnome-terminal gnome-software ristretto; do
+    if dpkg-query -W -f='${db:Status-Status}' "$p" 2>/dev/null | grep -qx installed; then
+      apt-mark manual "$p" >/dev/null
+    fi
+  done
+fi
 # shellcheck disable=SC2086
 apt-get -y --no-download purge $REMOVER  # offline: nunca baixar nada
 apt-get -y autoremove --purge
+# GNOME: tira da grade os apps que o Doors não quer de fábrica (Contatos, Mapas, Konsole...)
+[ "$1" = gnome ] && /usr/lib/doors/enxugar-gnome
+# XFCE: tira do menu os apps que o Doors não quer de fábrica (Ark, Brasero, Evolution, Konsole...)
+[ "$1" = xfce ] && /usr/lib/doors/enxugar-xfce
+# Cinnamon: tira do menu os apps que o Doors não quer (jogos, gedit, Nautilus, Konsole, KMail...)
+[ "$1" = cinnamon ] && /usr/lib/doors/enxugar-cinnamon
+# KDE: tira do menu os apps que o Doors não quer (KMail, Akregator, Nautilus, KWrite...)
+[ "$1" = kde ] && /usr/lib/doors/enxugar-kde
+# Instalador (Calamares) não serve no sistema instalado: "Sistema de instalação" e "Instalar
+# Doors OS" somem do menu (só no instalado: este script roda no chroot do Calamares).
+mkdir -p /usr/local/share/applications
+for d in calamares.desktop calamares-install-debian.desktop; do
+  printf '[Desktop Entry]\nType=Application\nName=Calamares\nExec=true\nNoDisplay=true\nHidden=true\n' \
+    > /usr/local/share/applications/$d
+done
 echo "$BIN" > /etc/X11/default-display-manager
 ln -sf /usr/lib/systemd/system/$DM.service /etc/systemd/system/display-manager.service
 # sessão padrão do LightDM = o ambiente escolhido

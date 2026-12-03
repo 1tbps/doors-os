@@ -1,0 +1,176 @@
+#!/bin/sh
+# Doors OS — roda no sistema INSTALADO com Cinnamon (chamado por escolher-ambiente cinnamon).
+# Tira do menu os aplicativos que o Cinnamon e as sobras dos outros ambientes deixam
+# e que o Doors não quer de fábrica (pedido do usuário, 2026-12-02).
+# Também pode ser rodado à mão, como root, num Cinnamon já instalado.
+set -euf
+export DEBIAN_FRONTEND=noninteractive
+
+# aplicativos a tirar (pacote -> nome no menu)
+TIRAR="
+gnome-2048              2048
+yelp                    Ajuda
+gnome-user-docs         Ajuda (manuais)
+brasero                 Brasero
+cheese                  Cheese
+five-or-more            Cinco ou mais
+gnome-connections       Conexões (área de trabalho remota; a rede continua no ícone do painel)
+systemsettings          Configurações do sistema KDE
+malcontent-gui          Controle parental
+simple-scan             Digitalizador de documentos
+kdepim-themeeditors     Editor de temas de cabeçalho do KMail
+pim-sieve-editor        Editor do Sieve
+evolution               Evolution
+evolution-plugins       Evolution (complementos)
+evolution-plugin-bogofilter  Evolution
+evolution-plugin-pstimport   Evolution
+pim-data-exporter       Exportador de dados PIM
+gedit                   gedit
+synaptic                Gerenciador de pacotes Synaptic
+gdebi                   Instalador de pacotes GDebi
+gnote                   Gnote
+gnome-sound-recorder    Gravador de som
+hexchat                 HexChat
+hitori                  Hitori
+kaddressbook            KAddressBook
+gnome-klotski           Klotski
+kmail                   KMail (e KTnef)
+konqueror               Konqueror
+konsole                 Konsole
+kwalletmanager          KWalletManager
+gnome-mahjongg          Mahjongg
+gnome-mines             Minas
+gnome-music             Música
+nautilus                Nautilus (o Nemo continua como gerenciador de arquivos)
+gnome-nibbles           Nibbles
+okular                  Okular
+eog                     Olho do GNOME (imagens abrem no Ristretto)
+aisleriot               Paciência AisleRiot
+pidgin                  Pidgin
+gimp                    GIMP
+quadrapassel            Quadrapassel
+four-in-a-row           Quatro em linha
+iagno                   Reversi
+rhythmbox               Rhythmbox
+gnome-robots            Robôs
+shotwell                Shotwell
+sound-juicer            Sound Juicer
+gnome-sudoku            Sudoku
+swell-foop              Swell Foop
+tali                    Tali
+gnome-taquin            Taquin
+gnome-tetravex          Tetravex
+transmission-gtk        Transmission
+transmission-qt         Transmission (Qt)
+totem                   Vídeos
+totem-plugins           Vídeos (complementos)
+evince                  Evince
+papers                  Visualizador de documentos
+atril                   Visualizador de documentos Atril
+loupe                   Visualizador de imagens
+gnome-chess             Xadrez
+xfce4-terminal          Xfce Terminal (e Configurações do terminal Xfce)
+zutty                   Zutty
+lightsoff               Luzes desligadas
+"
+
+# De cada tipo fica UM (o primeiro da lista que estiver instalado), mesmo que esteja no TIRAR:
+# o sistema não pode ficar sem terminal, editor de texto nem um jeito de instalar programas.
+# Leitor de PDF não fica (pedido do usuário, 2026-12-02): PDF abre no Chromium.
+# Imagens: Ristretto (leve, GTK3; o xviewer do Mint não existe no Debian).
+TERMINAL="gnome-terminal xfce4-terminal konsole zutty"
+IMAGENS="ristretto eog loupe"
+EDITOR="gnome-text-editor mousepad gedit"
+INSTALADOR="gnome-software gdebi synaptic"
+
+# o que NÃO pode sair junto (se tirar um pacote levaria um destes, ele fica)
+MANTER="sstp-client network-manager-sstp network-manager-sstp-gnome
+cinnamon cinnamon-common cinnamon-session cinnamon-control-center
+cinnamon-settings-daemon cinnamon-screensaver cinnamon-l10n muffin nemo cjs
+lightdm lightdm-gtk-greeter nm-connection-editor network-manager network-manager-gnome
+blueman system-config-printer pipewire-audio xdg-desktop-portal-gtk xdg-desktop-portal-xapp
+gnome-terminal gnome-text-editor gnome-software ristretto gnome-calculator gnome-screenshot
+gnome-system-monitor gnome-disk-utility file-roller dolphin imagemagick flameshot timeshift
+calamares chromium evolution-data-server sane-airscan samba winbind zenity pkexec"
+
+instalado() { dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }
+
+# Atalhos que não são programas e que o Doors não quer no menu: o pacote não pode sair,
+# só o atalho some (cópia escondida em /usr/local/share/applications, que tem prioridade).
+# - Conky: o conky desenha o Nome e o IP no papel de parede (doors-*-settings depende dele)
+# - Mesa digitalizadora: página de configurações da Wacom (pedido do usuário, 2026-12-02)
+esconder() {  # esconder <arquivo.desktop> <nome>
+  mkdir -p /usr/local/share/applications
+  printf '[Desktop Entry]\nType=Application\nName=%s\nExec=true\nNoDisplay=true\nHidden=true\n' "$2" \
+    > "/usr/local/share/applications/$1"
+}
+esconder conky.desktop Conky
+esconder cinnamon-wacom-panel.desktop "Mesa digitalizadora"
+
+PACOTES=$(printf '%s\n' "$TIRAR" | awk 'NF{print $1}')
+LISTA=""
+for p in $PACOTES; do instalado "$p" && LISTA="$LISTA $p"; done
+
+# fica o primeiro instalado de cada tipo; ele sai da LISTA e entra no MANTER
+ficar_um() {
+  tipo=$1; shift
+  for c in "$@"; do
+    if instalado "$c"; then
+      LISTA=$(echo " $LISTA " | sed "s/ $c / /; s/^ *//; s/ *$//")
+      MANTER="$MANTER $c"
+      echo "Doors OS: $tipo que fica: $c"
+      return 0
+    fi
+  done
+  echo "Doors OS: aviso: nenhum $tipo instalado"
+}
+# shellcheck disable=SC2086
+ficar_um terminal $TERMINAL
+# shellcheck disable=SC2086
+ficar_um "visualizador de imagens" $IMAGENS
+# shellcheck disable=SC2086
+ficar_um "editor de texto" $EDITOR
+# shellcheck disable=SC2086
+ficar_um "instalador de programas" $INSTALADOR
+
+esconder cinnamon-settings-gestures.desktop Gestos  # "Gestos": página das Configurações do Cinnamon
+
+# programas padrão no Cinnamon: imagens no Ristretto, PDF no Chromium
+# (arquivo só do Cinnamon: XDG_CURRENT_DESKTOP=X-Cinnamon -> x-cinnamon-mimeapps.list)
+IMG=chromium.desktop
+instalado eog && IMG=org.gnome.eog.desktop
+instalado ristretto && IMG=org.xfce.ristretto.desktop
+[ -f /usr/share/applications/$IMG ] || IMG=chromium.desktop
+mkdir -p /etc/xdg
+{
+  echo "[Default Applications]"
+  echo "application/pdf=chromium.desktop"
+  for t in png jpeg gif webp bmp tiff svg+xml x-icon avif heic; do echo "image/$t=$IMG"; done
+} > /etc/xdg/x-cinnamon-mimeapps.list
+
+LISTA=$(echo $LISTA)
+[ -n "$LISTA" ] || { echo "Doors OS: nenhum aplicativo extra do Cinnamon para tirar"; exit 0; }
+
+# Tirar um app derruba metapacotes como "cinnamon-desktop-environment" (depende do eog e do
+# gedit) e o autoremove levaria o resto junto. Por isso todo pacote que fica vira "manual":
+# só sai o que está na lista (e o que depender só dele).
+# shellcheck disable=SC2046
+apt-mark manual $(dpkg-query -W -f='${db:Status-Status} ${Package}\n' | awk '$1=="installed"{print $2}') >/dev/null
+
+# um por um, simulando antes: se levaria algo do MANTER (ou um doors-*), não tira
+REMOVER=""
+for p in $LISTA; do
+  SIM=$(apt-get -s --no-download purge $REMOVER "$p" 2>/dev/null | awk '$1=="Purg"{print $2}') || { echo "Doors OS: $p fica (apt recusou)"; continue; }
+  LEVA=""
+  for q in $SIM; do
+    case " $(echo $MANTER) " in *" $q "*) LEVA="$LEVA $q" ;; esac
+    case "$q" in doors-*) LEVA="$LEVA $q" ;; esac
+  done
+  if [ -n "$LEVA" ]; then echo "Doors OS: $p fica (levaria:$LEVA)"; else REMOVER="$REMOVER $p"; fi
+done
+
+if [ -n "$REMOVER" ]; then
+  # shellcheck disable=SC2086
+  apt-get -y --no-download purge $REMOVER
+  echo "Doors OS: aplicativos tirados do Cinnamon:$REMOVER"
+fi

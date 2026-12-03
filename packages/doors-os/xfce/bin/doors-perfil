@@ -1,0 +1,356 @@
+#!/usr/bin/python3
+# Doors OS — "Meu perfil" (XFCE): o próprio usuário troca a foto e a senha.
+# O XFCE não tem tela de usuários e o mugshot não serve para usuário do domínio (AD): ele
+# grava nome/telefone com chfn, que só mexe no /etc/passwd. Aqui:
+#  - foto: recortada em quadrado 256x256, gravada em ~/.face (menu Whisker) e entregue ao
+#    AccountsService (SetIconFile), que é de onde a tela de login e a de bloqueio leem.
+#    Funciona com usuário do AD (o AccountsService acha pelo NSS/winbind; o login já registra
+#    o usuário com /usr/lib/doors/ad-registrar-usuario).
+#  - senha: roda o passwd num terminal virtual e responde às 3 perguntas (atual, nova, nova).
+#    O passwd passa pelo PAM: usuário local troca no /etc/shadow, usuário do AD troca no
+#    servidor do domínio (pam_winbind), com as regras de senha do AD.
+import os
+import pwd
+import pty
+import select
+import signal
+import tempfile
+import threading
+import time
+
+import gi
+gi.require_version("Gtk", "3.0")
+gi.require_version("GdkPixbuf", "2.0")
+from gi.repository import Gio, GLib, GdkPixbuf, Gtk  # noqa: E402
+
+TITULO = "Meu perfil"
+TAM_FOTO = 256
+ACC = "org.freedesktop.Accounts"
+
+
+def usuario_local(login):
+    try:
+        with open("/etc/passwd", encoding="utf-8", errors="replace") as f:
+            return any(l.split(":", 1)[0] == login for l in f)
+    except OSError:
+        return True
+
+
+def conta_accountsservice(login):
+    """Proxy D-Bus do usuário no AccountsService (ou None)."""
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+        r = bus.call_sync(ACC, "/org/freedesktop/Accounts", ACC, "FindUserByName",
+                          GLib.Variant("(s)", (login,)), GLib.VariantType("(o)"),
+                          Gio.DBusCallFlags.NONE, 10000, None)
+        caminho = r.unpack()[0]
+        return Gio.DBusProxy.new_sync(bus, Gio.DBusProxyFlags.NONE, None, ACC, caminho,
+                                      ACC + ".User", None)
+    except GLib.Error:
+        return None
+
+
+def trocar_senha(atual, nova):
+    """Roda o passwd e responde às perguntas. Devolve (deu_certo, mensagem)."""
+    respostas = [atual, nova, nova]
+    pid, fd = pty.fork()
+    if pid == 0:
+        try:
+            os.execvp("passwd", ["passwd"])
+        finally:
+            os._exit(127)
+    saida, pendente, enviadas = "", "", 0
+    prazo = time.time() + 90  # o servidor do domínio pode demorar
+    erro_extra = None
+    while True:
+        if time.time() > prazo:
+            erro_extra = "O passwd não respondeu (sem conexão com o servidor?)."
+            break
+        try:
+            pronto, _, _ = select.select([fd], [], [], 1)
+        except InterruptedError:
+            continue
+        if not pronto:
+            continue
+        try:
+            dados = os.read(fd, 4096)
+        except OSError:
+            break  # o passwd terminou
+        if not dados:
+            break
+        texto = dados.decode("utf-8", "replace")
+        saida += texto
+        pendente += texto
+        if pendente.rstrip().endswith(":"):
+            if enviadas >= len(respostas):
+                # perguntou de novo: senha recusada (regra de senha); a mensagem já está na saída
+                erro_extra = ""
+                break
+            os.write(fd, (respostas[enviadas] + "\n").encode())
+            enviadas += 1
+            pendente = ""
+    if erro_extra is not None:
+        try:
+            os.kill(pid, signal.SIGTERM)
+        except OSError:
+            pass
+    try:
+        os.close(fd)
+    except OSError:
+        pass
+    _, status = os.waitpid(pid, 0)
+    ok = erro_extra is None and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0
+    # mensagem: tira as perguntas e nunca mostra as senhas
+    linhas = []
+    for l in saida.replace("\r", "").split("\n"):
+        l = l.strip()
+        for s in (atual, nova):
+            if s:
+                l = l.replace(s, "•••")
+        if not l or l.endswith(":"):
+            continue
+        linhas.append(l)
+    msg = "\n".join(l for l in linhas[-6:] if not l.lower().startswith(("changing", "mudando")))
+    if "manipula" in msg.lower():  # "Authentication token manipulation error" (pt: manipulação)
+        msg += "\n\nA senha atual pode estar errada, ou a nova não segue as regras de senha."
+    if erro_extra:
+        msg = (msg + "\n" + erro_extra).strip()
+    return ok, msg
+
+
+class Janela(Gtk.Window):
+    def __init__(self):
+        super().__init__(title=TITULO)
+        self.set_default_size(420, -1)
+        self.set_resizable(False)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.set_icon_name("avatar-default")
+        self.connect("destroy", Gtk.main_quit)
+
+        pw = pwd.getpwuid(os.getuid())
+        self.login = pw.pw_name
+        self.home = pw.pw_dir
+        self.nome = pw.pw_gecos.split(",")[0].strip() or self.login
+        self.local = usuario_local(self.login)
+        self.conta = conta_accountsservice(self.login)
+
+        caixa = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        caixa.set_border_width(20)
+        self.add(caixa)
+
+        self.foto = Gtk.Image()
+        caixa.pack_start(self.foto, False, False, 0)
+
+        rotulo = Gtk.Label()
+        tipo = "Usuário deste computador" if self.local else "Usuário da rede (domínio)"
+        rotulo.set_markup("<big><b>%s</b></big>\n%s · %s" % (
+            GLib.markup_escape_text(self.nome), GLib.markup_escape_text(self.login), tipo))
+        rotulo.set_justify(Gtk.Justification.CENTER)
+        caixa.pack_start(rotulo, False, False, 0)
+
+        botoes = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        caixa.pack_start(botoes, False, False, 6)
+        for texto, acao in (("Trocar foto…", self.escolher_foto),
+                            ("Tirar foto", self.tirar_foto),
+                            ("Trocar senha…", self.pedir_senha)):
+            b = Gtk.Button(label=texto)
+            b.connect("clicked", lambda _b, a=acao: a())
+            botoes.pack_start(b, False, False, 0)
+        self.atualizar_foto()
+
+    # ---------- foto ----------
+    def arquivo_foto(self):
+        if self.conta:
+            v = self.conta.get_cached_property("IconFile")
+            if v and v.unpack() and os.path.isfile(v.unpack()):
+                return v.unpack()
+        f = os.path.join(self.home, ".face")
+        return f if os.path.isfile(f) else None
+
+    def atualizar_foto(self):
+        f = self.arquivo_foto()
+        try:
+            if not f:
+                raise GLib.Error()
+            pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(f, 128, 128, True)
+            self.foto.set_from_pixbuf(pb)
+        except GLib.Error:
+            self.foto.set_from_icon_name("avatar-default", Gtk.IconSize.DIALOG)
+            self.foto.set_pixel_size(128)
+
+    def escolher_foto(self):
+        d = Gtk.FileChooserDialog(title="Escolher foto", parent=self,
+                                  action=Gtk.FileChooserAction.OPEN)
+        d.add_buttons("Cancelar", Gtk.ResponseType.CANCEL, "Usar esta foto", Gtk.ResponseType.OK)
+        filtro = Gtk.FileFilter()
+        filtro.set_name("Imagens")
+        filtro.add_pixbuf_formats()
+        d.add_filter(filtro)
+        imagens = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES)
+        if imagens and os.path.isdir(imagens):
+            d.set_current_folder(imagens)
+        previa = Gtk.Image()
+        d.set_preview_widget(previa)
+
+        def mudou(dlg):
+            arq = dlg.get_preview_filename()
+            try:
+                previa.set_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(arq, 160, 160, True))
+                dlg.set_preview_widget_active(True)
+            except (GLib.Error, TypeError):
+                dlg.set_preview_widget_active(False)
+        d.connect("update-preview", mudou)
+        resp = d.run()
+        arq = d.get_filename()
+        d.destroy()
+        if resp == Gtk.ResponseType.OK and arq:
+            self.gravar_foto(arq)
+
+    def gravar_foto(self, arq):
+        try:
+            pb = GdkPixbuf.Pixbuf.new_from_file(arq)
+            pb = pb.apply_embedded_orientation() or pb  # foto de celular "deitada"
+            lado = min(pb.get_width(), pb.get_height())
+            x = (pb.get_width() - lado) // 2
+            y = (pb.get_height() - lado) // 2
+            pb = pb.new_subpixbuf(x, y, lado, lado).scale_simple(
+                TAM_FOTO, TAM_FOTO, GdkPixbuf.InterpType.BILINEAR)
+            face = os.path.join(self.home, ".face")
+            tmp = face + ".novo"
+            pb.savev(tmp, "png", [], [])
+            os.chmod(tmp, 0o644)
+            os.replace(tmp, face)
+            icone = os.path.join(self.home, ".face.icon")
+            if not os.path.lexists(icone):
+                os.symlink(".face", icone)
+        except (GLib.Error, OSError) as e:
+            self.aviso(Gtk.MessageType.ERROR, "Não deu para usar esta imagem.", str(e))
+            return
+        self.foto_no_sistema(face)
+        self.atualizar_foto()
+
+    def foto_no_sistema(self, arq):
+        """Entrega ao AccountsService (tela de login e de bloqueio). Arquivo vazio = sem foto."""
+        if not self.conta:
+            return
+        # o AccountsService lê o arquivo como o próprio usuário; tenta o ~/.face e, se o
+        # serviço não enxergar a pasta pessoal, uma cópia em /run/user/UID ou em /tmp
+        lugares = [arq] if not arq else [arq, GLib.get_user_runtime_dir(), tempfile.gettempdir()]
+        erro = None
+        for lugar in lugares:
+            tmp = None
+            try:
+                if lugar != arq:
+                    fd, tmp = tempfile.mkstemp(prefix="doors-perfil-", suffix=".png", dir=lugar)
+                    with os.fdopen(fd, "wb") as o, open(arq, "rb") as i:
+                        o.write(i.read())
+                    os.chmod(tmp, 0o644)
+                self.conta.call_sync("SetIconFile", GLib.Variant("(s)", (tmp or lugar,)),
+                                     Gio.DBusCallFlags.NONE, 20000, None)
+                self.conta = conta_accountsservice(self.login)  # relê IconFile
+                return
+            except (GLib.Error, OSError) as e:
+                erro = e
+            finally:
+                if tmp:
+                    try:
+                        os.unlink(tmp)
+                    except OSError:
+                        pass
+        self.aviso(Gtk.MessageType.WARNING,
+                   "A foto foi trocada no menu, mas não na tela de login.", str(erro))
+
+    def tirar_foto(self):
+        for f in (".face", ".face.icon"):
+            try:
+                os.unlink(os.path.join(self.home, f))
+            except OSError:
+                pass
+        self.foto_no_sistema("")
+        self.atualizar_foto()
+
+    # ---------- senha ----------
+    def pedir_senha(self):
+        d = Gtk.Dialog(title="Trocar senha", transient_for=self, modal=True)
+        d.add_buttons("Cancelar", Gtk.ResponseType.CANCEL, "Trocar senha", Gtk.ResponseType.OK)
+        d.set_default_response(Gtk.ResponseType.OK)
+        grade = Gtk.Grid(row_spacing=8, column_spacing=10)
+        grade.set_border_width(16)
+        d.get_content_area().add(grade)
+        if not self.local:
+            nota = Gtk.Label(xalign=0)
+            nota.set_markup("<small>A senha é trocada no servidor do domínio e vale para todos os\n"
+                            "computadores da rede. Ela precisa seguir as regras da empresa.</small>")
+            grade.attach(nota, 0, 0, 2, 1)
+        campos = []
+        for i, t in enumerate(("Senha atual", "Nova senha", "Repita a nova senha")):
+            grade.attach(Gtk.Label(label=t, xalign=1), 0, i + 1, 1, 1)
+            e = Gtk.Entry(visibility=False, activates_default=True, width_chars=24)
+            grade.attach(e, 1, i + 1, 1, 1)
+            campos.append(e)
+        espera = Gtk.Box(spacing=8)
+        roda = Gtk.Spinner()
+        espera.pack_start(roda, False, False, 0)
+        espera.pack_start(Gtk.Label(label="Trocando a senha…"), False, False, 0)
+        grade.attach(espera, 0, 4, 2, 1)
+        d.show_all()
+        espera.hide()
+
+        def responder(dlg, resp):
+            if resp != Gtk.ResponseType.OK:
+                dlg.destroy()
+                return
+            atual, nova, repete = (c.get_text() for c in campos)
+            if not atual or not nova:
+                self.aviso(Gtk.MessageType.ERROR, "Preencha a senha atual e a nova.", parent=dlg)
+                return
+            if nova != repete:
+                self.aviso(Gtk.MessageType.ERROR, "A nova senha e a repetição estão diferentes.",
+                           parent=dlg)
+                campos[2].set_text("")
+                campos[2].grab_focus()
+                return
+            if nova == atual:
+                self.aviso(Gtk.MessageType.ERROR, "A nova senha é igual à atual.", parent=dlg)
+                return
+            dlg.set_response_sensitive(Gtk.ResponseType.OK, False)
+            dlg.set_response_sensitive(Gtk.ResponseType.CANCEL, False)
+            espera.show()
+            roda.start()
+
+            def fim(ok, msg):
+                roda.stop()
+                espera.hide()
+                dlg.set_response_sensitive(Gtk.ResponseType.OK, True)
+                dlg.set_response_sensitive(Gtk.ResponseType.CANCEL, True)
+                if ok:
+                    dlg.destroy()
+                    self.aviso(Gtk.MessageType.INFO, "Senha trocada.",
+                               "Use a nova senha no próximo login." if self.local else
+                               "Use a nova senha no próximo login, neste e nos outros "
+                               "computadores do domínio.")
+                else:
+                    self.aviso(Gtk.MessageType.ERROR, "A senha não foi trocada.",
+                               msg or "Confira a senha atual e as regras de senha.", parent=dlg)
+                    for c in campos:
+                        c.set_text("")
+                    campos[0].grab_focus()
+                return False
+
+            threading.Thread(target=lambda: GLib.idle_add(fim, *trocar_senha(atual, nova)),
+                             daemon=True).start()
+        d.connect("response", responder)
+
+    def aviso(self, tipo, titulo, texto="", parent=None):
+        m = Gtk.MessageDialog(transient_for=parent or self, modal=True, message_type=tipo,
+                              buttons=Gtk.ButtonsType.OK, text=titulo)
+        if texto:
+            m.format_secondary_text(texto)
+        m.run()
+        m.destroy()
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    Janela().show_all()
+    Gtk.main()
