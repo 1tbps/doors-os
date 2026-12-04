@@ -1,0 +1,46 @@
+#!/bin/sh
+# Doors OS — roda na LIVE (Calamares, dontChroot).
+#   perguntar: ao clicar em Instalar, abre uma janela pedindo o campo da etiqueta do
+#              computador (canto do papel de parede). Vazio ou Cancelar = sem campo.
+#   gravar:    grava a resposta no sistema instalado, em /etc/doors/info-maquina-campo,
+#              que o doors-info-maquina mostra embaixo do nome (valor "campo" do
+#              /etc/doors/info-maquina.conf).
+set -u
+ROTULO="Patrimônio"
+RESPOSTA=/run/doors-etiqueta-instalador
+
+case "${1:-}" in
+perguntar)
+  rm -f "$RESPOSTA"
+  command -v zenity >/dev/null 2>&1 || exit 0
+  # o Calamares roda como root na tela do usuário da live; se ele não passou a tela
+  # adiante, pega DISPLAY e XAUTHORITY de um processo da sessão gráfica da live
+  if [ -z "${DISPLAY:-}" ]; then
+    for p in $(pgrep -u 1000 2>/dev/null); do
+      e=$(tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null) || continue
+      d=$(printf '%s\n' "$e" | sed -n 's/^DISPLAY=//p')
+      [ -n "$d" ] || continue
+      export DISPLAY="$d"
+      x=$(printf '%s\n' "$e" | sed -n 's/^XAUTHORITY=//p')
+      [ -n "$x" ] && export XAUTHORITY="$x"
+      break
+    done
+  fi
+  [ -n "${DISPLAY:-}" ] || { echo "doors: sem tela para perguntar o $ROTULO"; exit 0; }
+  v=$(GDK_BACKEND=x11 zenity --entry --title="Etiqueta do computador" --width=420 \
+        --text="$ROTULO deste computador\n(aparece no canto do papel de parede, embaixo do nome).\nPode deixar em branco." \
+        --timeout=600 2>/dev/null) || v=""
+  v=$(printf '%s' "$v" | tr -d '\r\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | cut -c1-60)
+  [ -n "$v" ] && printf '%s: %s\n' "$ROTULO" "$v" > "$RESPOSTA"
+  echo "Doors OS: $ROTULO ${v:-(em branco)}"
+  ;;
+gravar)
+  [ -s "$RESPOSTA" ] || exit 0
+  T=$(mount | grep proc | grep calamares | awk '{print $3}' | sed -e "s#/proc##g" | head -1)
+  [ -n "$T" ] || { echo "doors: sistema instalado não encontrado"; exit 0; }
+  mkdir -p "$T/etc/doors"
+  install -m 644 "$RESPOSTA" "$T/etc/doors/info-maquina-campo"
+  echo "Doors OS: etiqueta com $(cat "$RESPOSTA")"
+  ;;
+esac
+exit 0

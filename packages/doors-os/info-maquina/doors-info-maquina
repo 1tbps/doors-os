@@ -22,7 +22,7 @@ case "$1" in
   --conky|--todos) modo=$1 ;;
 esac
 
-TODOS="usuario sistema modelo serie processador memoria disco ligado ip mac gateway dns dominio kernel"
+TODOS="campo usuario sistema modelo serie processador memoria disco ligado ip mac gateway dns dominio kernel"
 
 limpar() { # tira espaços das pontas e junta espaços repetidos
   tr -s ' \t' '  ' | sed 's/^ //; s/ $//'
@@ -184,6 +184,11 @@ limpar_linhas() {
   sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | grep -v '^$'
 }
 
+campo_campo() {
+  # campo preenchido na instalação (ex.: "Patrimônio: 12345"), gravado pelo instalador
+  [ -r /etc/doors/info-maquina-campo ] && sed 's/\r$//; /^[[:space:]]*$/d' /etc/doors/info-maquina-campo | head -n 3
+}
+
 campo_kernel() {
   echo "Kernel: $(uname -r)"
 }
@@ -200,7 +205,7 @@ valores() {
       return
     fi
   done
-  printf '%s\n' ip dominio
+  printf '%s\n' campo ip dominio
 }
 
 nome=$(hostname 2>/dev/null || cat /etc/hostname 2>/dev/null)
@@ -216,7 +221,7 @@ nome=${nome%%.*}
         resto=$(printf '%s' "$resto" | sed 's/^[[:space:]]*//')
         [ -n "$resto" ] && printf '%s\n' "$resto"
         ;;
-      ip|dominio|usuario|sistema|modelo|serie|processador|memoria|disco|ligado|mac|gateway|dns|kernel)
+      campo|ip|dominio|usuario|sistema|modelo|serie|processador|memoria|disco|ligado|mac|gateway|dns|kernel)
         "campo_$chave" 2>/dev/null
         ;;
     esac

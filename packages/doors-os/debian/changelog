@@ -3,10 +3,14 @@ doors-os (0.5~rc2) trixie; urgency=medium
   * Etiqueta do computador no papel de parede (doors-info-maquina): agora
     mostra os valores escolhidos em /etc/doors/info-maquina.conf (ou em
     ~/.config/doors/info-maquina.conf, só para um usuário), um por linha.
-    Ligados por padrão: IP, domínio, usuário logado (nome completo e login) e
+    Ligados por padrão: campo da instalação, IP, domínio, usuário logado (nome completo e login) e
     Service Tag / número de série. Também disponíveis: sistema, modelo,
     processador, memória, disco, tempo ligado, MAC, gateway, DNS, kernel e um
     texto livre. "doors-info-maquina --todos" mostra todos.
+  * Instalador: logo ao clicar em Instalar, uma janela pede o Patrimônio do
+    computador (pode ficar em branco). Ele vai para
+    /etc/doors/info-maquina-campo e aparece na etiqueta embaixo do nome
+    (shellprocess@etiqueta-pergunta e @etiqueta-grava).
   * doors-artwork: serviço doors-info-maquina-serie copia o número de série
     da BIOS (só o root lê) para /run/doors/info-maquina/serie no boot.
   * doors-kde-settings: widget da etiqueta maior (22x10), para caber as
