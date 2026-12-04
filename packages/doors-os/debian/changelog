@@ -7,10 +7,11 @@ doors-os (0.5~rc2) trixie; urgency=medium
     Service Tag / número de série. Também disponíveis: sistema, modelo,
     processador, memória, disco, tempo ligado, MAC, gateway, DNS, kernel e um
     texto livre. "doors-info-maquina --todos" mostra todos.
-  * Instalador: logo ao clicar em Instalar, uma janela pede o Patrimônio do
-    computador (pode ficar em branco). Ele vai para
-    /etc/doors/info-maquina-campo e aparece na etiqueta embaixo do nome
-    (shellprocess@etiqueta-pergunta e @etiqueta-grava).
+  * Entrar no domínio: pergunta também o Patrimônio do computador (pode
+    ficar em branco), logo depois do nome. Ele vai para
+    /etc/doors/info-maquina-campo e aparece na etiqueta embaixo do nome.
+    "doors-entrar-dominio --patrimonio" (ou "Trocar o patrimônio", clicando
+    com o botão direito no atalho) troca só o Patrimônio.
   * doors-artwork: serviço doors-info-maquina-serie copia o número de série
     da BIOS (só o root lê) para /run/doors/info-maquina/serie no boot.
   * doors-kde-settings: widget da etiqueta maior (22x10), para caber as
