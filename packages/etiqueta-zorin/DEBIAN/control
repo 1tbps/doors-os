@@ -1,0 +1,18 @@
+Package: doors-etiqueta
+Version: @VERSAO@
+Architecture: all
+Maintainer: Doors OS <noreply@users.noreply.github.com>
+Section: utils
+Priority: optional
+Depends: iproute2, zenity, pkexec | policykit-1
+Recommends: conky-std | conky
+Conflicts: doors-artwork
+Homepage: https://github.com/1tbps/doors-os
+Description: Etiqueta do computador no papel de parede (Zorin OS e Ubuntu)
+ Mostra no canto de cima à direita do papel de parede o nome do computador,
+ o IP, o domínio, o usuário, o Service Tag e o Patrimônio, como o BGInfo do
+ Windows. É a mesma etiqueta do Doors OS, num pacote para Zorin OS 17 e 18
+ (GNOME 42 a 49; no Zorin Lite/XFCE usa o conky).
+ .
+ Os valores mostrados ficam em /etc/doors/info-maquina.conf. O Patrimônio se
+ troca pelo menu, em "Patrimônio do computador", ou com doors-patrimonio.

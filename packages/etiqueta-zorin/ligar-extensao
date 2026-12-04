@@ -1,0 +1,19 @@
+#!/bin/sh
+# Etiqueta do computador: liga a extensão do GNOME uma vez para cada usuário, no
+# primeiro login depois de instalar (serve para usuários do domínio também).
+# Se a pessoa desligar a extensão depois, não liga de novo.
+UUID=info-maquina@doors-os
+MARCA="${XDG_CONFIG_HOME:-$HOME/.config}/doors/etiqueta-ligada"
+[ -e "$MARCA" ] && exit 0
+[ -d "/usr/share/gnome-shell/extensions/$UUID" ] || exit 0
+sleep 5
+# liga as extensões em geral (a gente pode ter desligado tudo) e esta
+gsettings set org.gnome.shell disable-user-extensions false 2>/dev/null
+atual=$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null)
+case "$atual" in
+  *"'$UUID'"*) ;;
+  "@as []"|"[]"|"") gsettings set org.gnome.shell enabled-extensions "['$UUID']" ;;
+  *) gsettings set org.gnome.shell enabled-extensions "${atual%]}, '$UUID']" ;;
+esac
+gnome-extensions enable "$UUID" 2>/dev/null
+mkdir -p "$(dirname "$MARCA")" && touch "$MARCA"
