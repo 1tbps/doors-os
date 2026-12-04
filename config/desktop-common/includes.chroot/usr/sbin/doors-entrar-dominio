@@ -89,11 +89,26 @@ confirmar() {  # confirmar "texto" "botão de seguir" -> 0 se aceitou; Cancelar 
 
 patrimonio_atual() { sed -n 's/^Patrimônio:[[:space:]]*//p' "$CAMPO" 2>/dev/null | head -n 1; }
 
-perguntar_patrimonio() {  # -> número de patrimônio (pode ficar em branco)
-  local r
-  r=$(perguntar "Patrimônio deste computador (aparece no papel de parede, embaixo do nome).
+# Patrimônio no formato 000.000000000-0 (13 números). Aceita digitado com ou sem
+# ponto e hífen; devolve formatado. Vazio = sem patrimônio. Inválido = falha (status 1).
+formatar_patrimonio() {
+  local n
+  n=$(printf '%s' "$1" | tr -cd '0-9')
+  [ -z "$n" ] && [ -z "$(printf '%s' "$1" | tr -d '[:space:]')" ] && return 0
+  [ ${#n} -eq 13 ] || return 1
+  printf '%s.%s-%s' "${n:0:3}" "${n:3:9}" "${n:12:1}"
+}
+
+perguntar_patrimonio() {  # -> patrimônio formatado (pode ficar em branco)
+  local r f
+  while :; do
+    r=$(perguntar "Patrimônio deste computador, no formato 000.000000000-0
+(pode digitar só os números). Aparece no papel de parede, embaixo do nome.
 Pode deixar em branco." "$(patrimonio_atual)")
-  printf '%s' "$r" | tr -d '\r\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | cut -c1-40
+    if f=$(formatar_patrimonio "$r"); then printf '%s' "$f"; return 0; fi
+    aviso "Patrimônio inválido: \"$r\".
+Ele tem 13 números, no formato 000.000000000-0." >&2
+  done
 }
 
 gravar_patrimonio() {  # gravar_patrimonio "valor" (vazio apaga)

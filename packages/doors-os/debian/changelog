@@ -8,7 +8,8 @@ doors-os (0.5~rc2) trixie; urgency=medium
     processador, memória, disco, tempo ligado, MAC, gateway, DNS, kernel e um
     texto livre. "doors-info-maquina --todos" mostra todos.
   * Entrar no domínio: pergunta também o Patrimônio do computador (pode
-    ficar em branco), logo depois do nome. Ele vai para
+    ficar em branco), logo depois do nome, no formato 000.000000000-0 (aceita
+    só os 13 números e formata sozinho). Ele vai para
     /etc/doors/info-maquina-campo e aparece na etiqueta embaixo do nome.
     "doors-entrar-dominio --patrimonio" (ou "Trocar o patrimônio", clicando
     com o botão direito no atalho) troca só o Patrimônio.
