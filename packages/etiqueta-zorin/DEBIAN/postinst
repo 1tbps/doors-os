@@ -1,0 +1,19 @@
+#!/bin/sh
+set -e
+EXT=/usr/share/gnome-shell/extensions/info-maquina@doors-os
+if [ "$1" = configure ] || [ "$1" = triggered ]; then
+  # a extensão certa para a versão do GNOME (Zorin 17 = GNOME 43, Zorin 18 = GNOME 46)
+  v=$(gnome-shell --version 2>/dev/null | sed -n 's/.* \([0-9][0-9]*\)\..*/\1/p')
+  if [ -n "$v" ] && [ "$v" -lt 45 ]; then pasta=gnome-42; else pasta=gnome-45; fi
+  mkdir -p /usr/share/gnome-shell/extensions
+  if [ -L "$EXT" ] || [ ! -e "$EXT" ]; then
+    ln -sfn "/usr/lib/doors-etiqueta/$pasta" "$EXT"
+  fi
+  # número de série (Service Tag) legível para todos
+  if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+    systemctl enable doors-info-maquina-serie.service >/dev/null 2>&1 || true
+    systemctl start doors-info-maquina-serie.service || true
+  fi
+fi
+exit 0

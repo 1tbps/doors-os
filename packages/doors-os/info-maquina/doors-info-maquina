@@ -55,8 +55,15 @@ campo_dominio() {
   # domínio do AD, se o computador entrou em um (Entrar no domínio: winbind, realm no smb.conf)
   if [ -r /etc/samba/smb.conf ] && grep -qiE '^[[:space:]]*security[[:space:]]*=[[:space:]]*ads' /etc/samba/smb.conf; then
     d=$(sed -n 's/^[[:space:]]*realm[[:space:]]*=[[:space:]]*//p' /etc/samba/smb.conf | head -n 1 | tr 'A-Z' 'a-z')
-    [ -n "$d" ] && echo "Domínio: $d"
+    [ -n "$d" ] && echo "Domínio: $d" && return
   fi
+  # domínio entrado com realm/sssd (comum no Ubuntu e no Zorin): o sssd deixa um
+  # arquivo kdcinfo.DOMINIO legível por todos
+  for f in /var/lib/sss/pubconf/kdcinfo.*; do
+    [ -e "$f" ] || continue
+    d=$(printf '%s' "${f##*/kdcinfo.}" | tr 'A-Z' 'a-z')
+    [ -n "$d" ] && echo "Domínio: $d" && return
+  done
 }
 
 campo_usuario() {

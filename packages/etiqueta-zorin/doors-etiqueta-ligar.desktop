@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Etiqueta do computador
+Comment=Liga a etiqueta do computador no papel de parede
+Exec=/usr/lib/doors-etiqueta/ligar-extensao
+OnlyShowIn=GNOME;
+NoDisplay=true
+X-GNOME-Autostart-Phase=Applications

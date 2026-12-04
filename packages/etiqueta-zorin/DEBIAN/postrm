@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+EXT=/usr/share/gnome-shell/extensions/info-maquina@doors-os
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+  [ -L "$EXT" ] && rm -f "$EXT"
+  rm -rf /run/doors/info-maquina
+  [ -d /run/systemd/system ] && systemctl daemon-reload || true
+fi
+if [ "$1" = purge ]; then
+  rm -f /etc/doors/info-maquina-campo
+  rmdir /etc/doors 2>/dev/null || true
+fi
+exit 0

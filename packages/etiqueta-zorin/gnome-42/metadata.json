@@ -1,0 +1,7 @@
+{
+  "uuid": "info-maquina@doors-os",
+  "name": "Etiqueta do computador",
+  "description": "Mostra o nome do computador, o IP, o domínio e o patrimônio no canto do papel de parede, como o BGInfo do Windows.",
+  "shell-version": ["42", "43", "44"],
+  "url": "https://github.com/1tbps/doors-os"
+}
