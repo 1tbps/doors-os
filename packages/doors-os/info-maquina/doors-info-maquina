@@ -185,7 +185,7 @@ limpar_linhas() {
 }
 
 campo_campo() {
-  # campo preenchido na instalação (ex.: "Patrimônio: 12345"), gravado pelo instalador
+  # Patrimônio (ex.: "Patrimônio: 12345"), gravado pelo assistente Entrar no domínio
   [ -r /etc/doors/info-maquina-campo ] && sed 's/\r$//; /^[[:space:]]*$/d' /etc/doors/info-maquina-campo | head -n 3
 }
 
