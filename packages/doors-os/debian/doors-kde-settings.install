@@ -10,3 +10,4 @@ kde/menu/doors-menu.sh etc/xdg/plasma-workspace/env/
 kde/sddm/doors usr/share/sddm/themes/
 kde/plasmoids/org.doors.infomaquina usr/share/plasma/plasmoids/
 kde/updates/doors-info-maquina.js usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/
+kde/updates/doors-info-maquina-2.js usr/share/plasma/shells/org.kde.plasma.desktop/contents/updates/
