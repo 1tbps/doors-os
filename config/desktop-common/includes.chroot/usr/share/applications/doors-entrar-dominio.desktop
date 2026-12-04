@@ -6,4 +6,9 @@ Exec=/usr/sbin/doors-entrar-dominio
 Terminal=false
 Icon=network-workgroup
 Categories=System;Settings;
-Keywords=domínio;dominio;AD;Active Directory;winbind;Samba;Windows;rede;empresa;
+Keywords=domínio;dominio;AD;Active Directory;winbind;Samba;Windows;rede;empresa;patrimônio;patrimonio;
+Actions=patrimonio;
+
+[Desktop Action patrimonio]
+Name=Trocar o patrimônio
+Exec=/usr/sbin/doors-entrar-dominio --patrimonio

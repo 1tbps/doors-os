@@ -30,8 +30,9 @@ Description: tema visual do Doors OS
  Papéis de parede, tela de bloqueio, fundo de login e GRUB do Doors OS,
  registrados como tema do desktop-base, além do logo da tela de login (SDDM)
  e do papel de parede padrão do XFCE e o logo do Doors no fastfetch.
- Traz também o doors-info-maquina (nome do computador, IP e domínio), que
- os ambientes mostram no canto do papel de parede.
+ Traz também o doors-info-maquina (nome do computador, IP, domínio, usuário,
+ número de série e outros valores escolhidos em /etc/doors/info-maquina.conf),
+ que os ambientes mostram no canto do papel de parede.
 
 Package: doors-xfce-settings
 Architecture: all

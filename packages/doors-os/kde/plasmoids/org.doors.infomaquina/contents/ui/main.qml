@@ -1,4 +1,5 @@
-// Doors OS: nome do computador, IP e domínio no papel de parede (como o BGInfo).
+// Doors OS: nome do computador, IP, domínio etc. no papel de parede (como o BGInfo).
+// Os valores mostrados ficam em /etc/doors/info-maquina.conf.
 // O texto vem de /usr/bin/doors-info-maquina, chamado a cada 10 segundos.
 import QtQuick
 import QtQuick.Layouts
@@ -42,7 +43,7 @@ PlasmoidItem {
     fullRepresentation: ColumnLayout {
         spacing: 0
         Layout.minimumWidth: Kirigami.Units.gridUnit * 10
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 16
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 22
         Layout.minimumHeight: implicitHeight
 
         Repeater {

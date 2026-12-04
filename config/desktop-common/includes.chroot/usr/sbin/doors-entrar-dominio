@@ -3,6 +3,7 @@
 #   doors-entrar-dominio           entra no domínio (caixas de diálogo; no terminal, perguntas)
 #   doors-entrar-dominio --estado  mostra se está no domínio e se a ligação funciona
 #   doors-entrar-dominio --sair    sai do domínio e volta só para os usuários locais
+#   doors-entrar-dominio --patrimonio  só troca o Patrimônio (etiqueta do papel de parede)
 # Passos: nome do PC (+ /etc/hosts com o nome completo), DNS do AD, relógio, placa de rede,
 # smb.conf (ADS + idmap rid), ingresso, winbind/smbd, registro no DNS (e de novo quando o IP
 # muda pelo DHCP), login pelo AD (PAM + pasta pessoal /home/usuario + foto do usuário nas
@@ -21,6 +22,9 @@ DISPATCHER=/etc/NetworkManager/dispatcher.d/90-doors-ad-dns
 # entrou já preenchido (como no Windows). Só é criado no domínio; --sair apaga.
 SDDM_CONF=/etc/sddm.conf.d/doors-dominio.conf
 TITULO="Entrar no domínio"
+# Patrimônio do computador: aparece na etiqueta do papel de parede, embaixo do nome
+# (doors-info-maquina, valor "campo" do /etc/doors/info-maquina.conf)
+CAMPO=/etc/doors/info-maquina-campo
 LOG=/var/log/doors-entrar-dominio.log
 
 # ---------- caixas de diálogo (zenity) ou terminal ----------
@@ -81,6 +85,49 @@ confirmar() {  # confirmar "texto" "botão de seguir" -> 0 se aceitou; Cancelar 
     read -r -p "$2? [s/N]: " r || cancelar
     case "$r" in s|S|sim|Sim|SIM) ;; *) cancelar ;; esac
   fi
+}
+
+patrimonio_atual() { sed -n 's/^Patrimônio:[[:space:]]*//p' "$CAMPO" 2>/dev/null | head -n 1; }
+
+# Patrimônio no formato 000.000000000-0 (13 números). Aceita digitado com ou sem
+# ponto e hífen; devolve formatado. Vazio = sem patrimônio. Inválido = falha (status 1).
+formatar_patrimonio() {
+  local n
+  n=$(printf '%s' "$1" | tr -cd '0-9')
+  [ -z "$n" ] && [ -z "$(printf '%s' "$1" | tr -d '[:space:]')" ] && return 0
+  [ ${#n} -eq 13 ] || return 1
+  printf '%s.%s-%s' "${n:0:3}" "${n:3:9}" "${n:12:1}"
+}
+
+perguntar_patrimonio() {  # -> patrimônio formatado (pode ficar em branco)
+  local r f
+  while :; do
+    r=$(perguntar "Patrimônio deste computador, no formato 000.000000000-0
+(pode digitar só os números). Aparece no papel de parede, embaixo do nome.
+Pode deixar em branco." "$(patrimonio_atual)")
+    if f=$(formatar_patrimonio "$r"); then printf '%s' "$f"; return 0; fi
+    aviso "Patrimônio inválido: \"$r\".
+Ele tem 13 números, no formato 000.000000000-0." >&2
+  done
+}
+
+gravar_patrimonio() {  # gravar_patrimonio "valor" (vazio apaga)
+  if [ -n "$1" ]; then
+    mkdir -p "$(dirname "$CAMPO")"
+    printf 'Patrimônio: %s\n' "$1" > "$CAMPO"
+    chmod 644 "$CAMPO"
+  else
+    rm -f "$CAMPO"
+  fi
+}
+
+# ---------- --patrimonio ----------
+so_patrimonio() {
+  local p
+  p=$(perguntar_patrimonio)
+  gravar_patrimonio "$p"
+  if [ -n "$p" ]; then aviso "Pronto: Patrimônio $p. Aparece no papel de parede em até 10 segundos."
+  else aviso "Pronto: o Patrimônio saiu do papel de parede."; fi
 }
 
 no_dominio() { grep -qE '^passwd:.*winbind' /etc/nsswitch.conf || grep -qiE '^[[:space:]]*security[[:space:]]*=[[:space:]]*ads' /etc/samba/smb.conf 2>/dev/null; }
@@ -192,7 +239,7 @@ O cadastro do computador $(hostname -s) continua no servidor do domínio." ;;
 
 # ---------- entrar ----------
 entrar() {
-  local nome dominio realm grupo placa placas admin pw ip resumo erros=""
+  local nome patrimonio dominio realm grupo placa placas admin pw ip resumo erros=""
   : >"$LOG"; chmod 600 "$LOG"
   echo "Doors OS — ingresso no domínio, $(date)" >>"$LOG"
 
@@ -205,6 +252,9 @@ O domínio é completado sozinho." "$(hostname -s)")
     aviso "Nome inválido: \"$nome\".
 Use até 15 caracteres: letras, números ou hífen (sem hífen no começo ou no fim)."
   done
+
+  # 1b. patrimônio (etiqueta do papel de parede; opcional)
+  patrimonio=$(perguntar_patrimonio)
 
   # 2. domínio
   dominio=$(perguntar "Domínio (ex.: empresa.local)" "")
@@ -234,6 +284,7 @@ Use até 15 caracteres: letras, números ou hífen (sem hífen no começo ou no 
   confirmar "Colocar este computador no domínio?
 
 • nome do computador: $nome.$dominio$([ "$nome" = "$(hostname -s)" ] || printf '   (hoje: %s)' "$(hostname -s)")
+• patrimônio: ${patrimonio:-(em branco)}
 • domínio: $realm   (nome curto $grupo)
 • placa de rede: $placa
 • usuário do ingresso: $admin
@@ -253,6 +304,7 @@ Depois disso os usuários da rede entram neste computador com o próprio usuári
   else
     sed -i "1i 127.0.0.1\t$nome.$dominio $nome\t# Doors OS: domínio" /etc/hosts
   fi
+  gravar_patrimonio "$patrimonio"
   [ "$(hostname -d 2>/dev/null)" = "$dominio" ] || echo "aviso: hostname -d = $(hostname -d 2>&1)" >>"$LOG"
 
   passo "Procurando o domínio no DNS..."
@@ -414,6 +466,8 @@ EOF
 
   resumo="Computador: $nome.$dominio (IP ${ip:-?} na placa $placa)
 Domínio: $realm"
+  [ -z "$patrimonio" ] || resumo="$resumo
+Patrimônio: $patrimonio"
   # pasta do scanner criada antes do ingresso: o nome do PC pode ter mudado e os usuários do
   # domínio só existem agora
   if [ -f /etc/samba/doors-scanner.conf ]; then
@@ -459,7 +513,8 @@ Para colocá-lo em outro domínio (ou trocar o nome), remova primeiro." "Remover
 case "${1:-}" in
   --estado) estado ;;
   --sair)   sair ;;
+  --patrimonio) so_patrimonio ;;
   "")       if no_dominio; then ja_no_dominio; else entrar; fi ;;
-  *) echo "uso: $0 [--estado|--sair]" >&2; exit 1 ;;
+  *) echo "uso: $0 [--estado|--sair|--patrimonio]" >&2; exit 1 ;;
 esac
 exit 0

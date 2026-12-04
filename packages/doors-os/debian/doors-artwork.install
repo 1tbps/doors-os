@@ -22,3 +22,4 @@ artwork/fastfetch/config.jsonc etc/xdg/fastfetch/
 info-maquina/doors-info-maquina usr/bin/
 info-maquina/conky.conf usr/share/doors/info-maquina/
 info-maquina/doors-info-maquina.desktop etc/xdg/autostart/
+info-maquina/info-maquina.conf etc/doors/
